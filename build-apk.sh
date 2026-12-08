@@ -24,7 +24,7 @@ sed 's|<manifest |<manifest package="com.skimmerkeyboard" |' "$MAIN/AndroidManif
 "$BT/aapt2" compile --dir "$MAIN/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" \
   --manifest "$OUT/AndroidManifest.xml" --java "$OUT/gen" \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 12 --version-name 1.11 \
+  --min-sdk-version 26 --target-sdk-version 34 --version-code 13 --version-name 1.12 \
   -A "$MAIN/assets" --no-compress-regex '\.(png|txt|tsv)$' "$OUT/res.zip"
 
 echo "== java"

@@ -13,8 +13,8 @@ android {
         applicationId = "com.skimmerkeyboard"
         minSdk = 26
         targetSdk = 34
-        versionCode = 12
-        versionName = "1.11"
+        versionCode = 13
+        versionName = "1.12"
     }
 
     // Release builds are signed with the private key named in ~/.android/skimmer-release.properties
