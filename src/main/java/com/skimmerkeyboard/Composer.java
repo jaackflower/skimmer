@@ -413,8 +413,9 @@ final class Composer {
 
     /** Flick left: delete a word; on the symbols keyboard one character. */
     String flickLeft(boolean symbolsKeyboard) {
+        // Deleting the finished word means it was wrong; deleting the one being typed says nothing about it.
+        if (taps.isEmpty()) pendingWord = null;
         forgetCycles();
-        pendingWord = null;
         InputConnection ic = ic();
         if (ic == null) return "";
         if (symbolsKeyboard || direct) {

@@ -340,7 +340,8 @@ final class Engine {
 
     /** Learns from a finished word: each tap against the centre of the letter it was meant for. */
     synchronized void learnTaps(List<Tap> taps, String word) {
-        String w = word.toLowerCase();
+        // "don't" was tapped as d-o-n-t.
+        String w = word.toLowerCase().replace("'", "");
         if (w.length() != taps.size() || !w.matches("[a-z]+")) return;
         for (int i = 0; i < taps.size(); i++) {
             Tap t = taps.get(i);
