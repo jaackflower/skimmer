@@ -17,11 +17,10 @@ With every emoji up to Unicode 18.
 
 </div>
 
-<p align="center">
-<img src="docs/typing.png" width="32%" alt="Skimmer's keyboard with the suggestion bar showing there, here, three, thee and there's">
-<img src="docs/emoji.png" width="32%" alt="The emoji panel on Smileys, with category tabs across the top, a magnifying glass for search, and skin tones along the bottom">
-<img src="docs/search.png" width="32%" alt="Emoji search for heart, with the red heart first">
-</p>
+| Type | Fix | Emoji |
+|:-:|:-:|:-:|
+| <img src="docs/typing.gif" alt="Typing see you tgere: a flick right turns tgere into there, and a second flick adds a full stop"> | <img src="docs/fixing.gif" alt="Hello there: flick down changes there to here then three, flick up goes back, and two flicks left delete the words"> | <img src="docs/emoji.gif" alt="The emoji panel opens, swipes through categories, searches heart and puts in a red heart"> |
+| Tap roughly, flick right. `tgere` becomes `there`. | Flick down for the next word, left to delete. | Swipe categories or search by everyday words. |
 
 | 1. Tap | 2. Flick right | 3. Flick down | 4. Flick left |
 |:--|:--|:--|:--|
