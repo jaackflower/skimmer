@@ -33,9 +33,9 @@ final class KeyboardView extends View {
         void feedback(View v);
     }
 
-    /** gesture.d.setDimensions(FF): up needs height/5, the other directions height/10 (times the swipe factor). */
+    /** A flick up needs height/5, the other directions height/10 (times the swipe factor). */
     static final float FLICK_UP_DIVISOR = 5f, FLICK_OTHER_DIVISOR = 10f;
-    /** MotionEventManager.doubleTapDelay(): 200 ms. */
+    /** Two taps on shift within this turn on caps lock. */
     static final long DOUBLE_TAP_MS = 200;
     /** Repeat rates while holding (tuned by hand). */
     static final long WORD_REPEAT_MS = 350, CHAR_REPEAT_MS = 70;
@@ -198,6 +198,7 @@ final class KeyboardView extends View {
         float w = getWidth(), top = barH, h = getHeight() - barH;
         boolean letters = mode == Mode.LETTERS || mode == Mode.EMOJI_SEARCH;
         boolean numberRow = mode == Mode.LETTERS && host.prefs().numberRow();
+        if (!host.prefs().holdSpace()) hideSpace = false;
         int rows = 3 + (numberRow ? 1 : 0) + (hideSpace ? 0 : 1);
         rh = h / rows;
         kw = w / 10f;
@@ -823,7 +824,8 @@ final class KeyboardView extends View {
         Finger mate = null;
         for (Finger o : new ArrayList<>(fingers)) {
             if (o.done) continue;
-            if (mate == null && o.partner == null && o.up < 0 && !o.held && o.dir == null && t - o.down <= PAIR_MS) {
+            if (mate == null && o.partner == null && o.up < 0 && !o.held && o.dir == null && t - o.down <= PAIR_MS
+                && host.prefs().twoFinger()) {
                 mate = o;
                 continue;
             }
@@ -946,7 +948,7 @@ final class KeyboardView extends View {
         lastKeyTap = SystemClock.uptimeMillis();
     }
 
-    /** The flick direction once it is long enough (gesture.d.setDimensions / d.a(D,GestureDirection,F)). */
+    /** The flick direction once it is long enough. */
     private Dir direction(float dx, float dy) {
         Dir d;
         if (Math.abs(dx) >= Math.abs(dy)) d = dx > 0 ? Dir.RIGHT : Dir.LEFT;
@@ -1003,6 +1005,8 @@ final class KeyboardView extends View {
             return true;
         }
         if (f.dir != null) {
+            // With the space bar gesture off, holding after a flick down or up is just that flick.
+            if ((f.dir == Dir.DOWN || f.dir == Dir.UP) && !host.prefs().holdSpace()) return false;
             if (!f.held && now - f.lastMove >= hold) {
                 f.held = true;
                 f.nextRepeat = now + WORD_REPEAT_MS;

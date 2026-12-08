@@ -151,8 +151,11 @@ public class SetupActivity extends Activity {
         slider("Flick length needed", 50, 200, (int) (prefs.swipeFactor() * 100), "%", v -> prefs.sp.edit().putFloat("swipe_factor", v / 100f).apply());
         slider("Hold time", 100, 600, prefs.holdMs(), " ms", v -> prefs.sp.edit().putInt("hold_ms", v).apply());
         toggle("Correct words automatically", "autocorrect", prefs.autocorrect());
+        toggle("Keep single letters as typed (G stays G)", "keep_single", prefs.keepSingle());
         toggle("Capitalise new sentences", "autocap", prefs.autocap());
         toggle("Number row", "number_row", prefs.numberRow());
+        toggle("Two-finger gestures (shift, hide keyboard, symbols)", "two_finger", prefs.twoFinger());
+        toggle("Flick down and hold hides the space bar", "hold_space", prefs.holdSpace());
         toggle("Rainbow letters", "rainbow", prefs.rainbow());
         toggle("Invisible keyboard (hide the letters)", "invisible", prefs.invisible());
         toggle("Vibrate on keys", "vibrate", prefs.vibrate());

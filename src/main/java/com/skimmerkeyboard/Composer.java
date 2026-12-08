@@ -37,7 +37,7 @@ final class Composer {
     private List<String> live = Collections.emptyList();
     int selected;
     Shift shift = Shift.OFF;
-    boolean autocorrect = true, autocap = true, suggestions = true, direct = false;
+    boolean autocorrect = true, autocap = true, suggestions = true, direct = false, keepSingle = true;
     private int inputType;
     Set<String> userWords;
 
@@ -96,6 +96,7 @@ final class Composer {
         suggestions = !direct;
         autocorrect = p.autocorrect() && !address && !noSuggest;
         autocap = p.autocap() && !address && !password;
+        keepSingle = p.keepSingle();
         expStart = info == null ? -1 : info.initialSelStart;
         expEnd = info == null ? -1 : info.initialSelEnd;
         reset();
@@ -228,9 +229,11 @@ final class Composer {
         String raw = rawWord();
         ArrayList<String> out = new ArrayList<>();
         for (String w : live) out.add(Engine.matchCase(w, taps));
-        if (!autocorrect) {
-            out.remove(raw);
-            out.add(0, raw);
+        if (!autocorrect || keepSingle && taps.size() == 1) {
+            // A single letter stays as tapped (a lone "i" is still "I").
+            String keep = autocorrect && raw.equals("i") ? "I" : raw;
+            out.remove(keep);
+            out.add(0, keep);
         } else {
             boolean has = false;
             for (String o : out) has |= o.equalsIgnoreCase(raw);

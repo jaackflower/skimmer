@@ -33,6 +33,12 @@ final class Prefs {
     int holdMs() { return sp.getInt("hold_ms", 200); }
     boolean autocorrect() { return sp.getBoolean("autocorrect", true); }
     boolean autocap() { return sp.getBoolean("autocap", true); }
+    /** A word of one tapped letter stays that letter instead of being corrected. */
+    boolean keepSingle() { return sp.getBoolean("keep_single", true); }
+    /** Two-finger flicks and taps (shift, caps lock, hide the keyboard, symbols). */
+    boolean twoFinger() { return sp.getBoolean("two_finger", true); }
+    /** Flick down and hold hides the space bar, flick up and hold brings it back. */
+    boolean holdSpace() { return sp.getBoolean("hold_space", true); }
     boolean numberRow() { return sp.getBoolean("number_row", false); }
     boolean rainbow() { return sp.getBoolean("rainbow", false); }
     boolean invisible() { return sp.getBoolean("invisible", false); }

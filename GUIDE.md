@@ -92,8 +92,11 @@ Open the Skimmer app, or tap the gear on the keyboard.
 | **Flick length needed** | How far a flick has to travel, 50 to 200% |
 | **Hold time** | How long a press counts as a hold, 100 to 600 ms |
 | **Correct words automatically** | Off types exactly what you tapped |
+| **Keep single letters as typed** | A one-letter word stays as tapped: G stays G. A lone i still becomes I |
 | **Capitalise new sentences** | |
 | **Number row** | A row of 1–0 above the letters |
+| **Two-finger gestures** | Off makes two fingers two separate key presses: no two-finger shift, caps lock, hide or symbols |
+| **Flick down and hold hides the space bar** | Off makes a held flick down or up a normal flick |
 | **Rainbow letters** | |
 | **Invisible keyboard** | Hides the letters, for typing by feel |
 | **Vibrate on keys** / **Key sounds** | |
