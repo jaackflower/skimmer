@@ -4,10 +4,10 @@
 
 # Skimmer
 
-**Type without hitting the keys.**
+**Skim across the keys.**
 
-Tap roughly where the letters are and flick to finish the word.<br>
-An Android keyboard built on gestures, with every emoji up to Unicode 18.
+A gesture keyboard for Android that fixes your words as you flick.<br>
+With every emoji up to Unicode 18.
 
 [![Latest release](docs/badge-release.svg)](../../releases)
 ![Android 8.0 or later](docs/badge-android.svg)
