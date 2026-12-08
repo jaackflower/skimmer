@@ -163,7 +163,7 @@ public final class Preview extends JPanel {
         shift = false;
         afterSpace = false;
         taps.add(new Engine.Tap(ch, x, y));
-        live = engine.suggest(taps);
+        live = engine.suggest(taps, null);
         selected = 0;
     }
 
@@ -227,7 +227,7 @@ public final class Preview extends JPanel {
     private void backspace() {
         if (!taps.isEmpty()) {
             taps.remove(taps.size() - 1);
-            live = engine.suggest(taps);
+            live = engine.suggest(taps, null);
             selected = 0;
         } else if (text.length() > 0) {
             text.setLength(text.length() - 1);

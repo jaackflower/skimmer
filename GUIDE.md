@@ -23,7 +23,9 @@ Open the Skimmer app after installing it and follow **Get started**:
 
 ## 2. Type
 
-Tap close to the letters. You don't need to hit them exactly: Skimmer works out the word from roughly where you tapped.
+Tap close to the letters. You don't need to hit them exactly: Skimmer works out the word from roughly where you tapped and the word before it, so after **thank** it picks **you**, and after **turn** it picks **on** over **in**.
+
+It also learns where you tend to tap each key, so it gets more accurate the more you type.
 
 **Flick right** anywhere on the keyboard for a space. The highlighted suggestion goes in as you flick.
 
@@ -101,8 +103,8 @@ Open the Skimmer app, or tap the gear on the keyboard.
 | **Rainbow letters** | |
 | **Invisible keyboard** | Hides the letters, for typing by feel |
 | **Vibrate on keys** / **Key sounds** | |
-| **Learn from my typing** | Words you use most win close calls |
-| **Forget what it learned** | Clears the learned words |
+| **Learn from my typing** | Words you use most win close calls, and it learns where you tap each key |
+| **Forget what it learned** | Clears the learned words and tap pattern |
 | **Your dictionary** | Words you've added, each with **Remove** |
 
 ## What Skimmer keeps
@@ -110,5 +112,6 @@ Open the Skimmer app, or tap the gear on the keyboard.
 Everything stays on the phone. Skimmer asks for no permissions, so it can't go online.
 
 - **Learned words**: how often you use each word, up to 3,000 words, if **Learn from my typing** is on.
+- **Your tap pattern**: how far from each key's centre you tend to tap, so near misses still land on the right letter.
 - **Your dictionary**: words you add with a flick up, or that you keep as typed twice.
 - **Recent emoji**.

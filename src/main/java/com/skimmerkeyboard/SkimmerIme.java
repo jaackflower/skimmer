@@ -39,7 +39,9 @@ public class SkimmerIme extends InputMethodService implements KeyboardView.Host,
                 try {
                     engine.load(getAssets().open("words_en.txt"), prefs.userWords());
                     engine.setLearned(prefs.learned());
+                    engine.setTapOffsets(prefs.sp.getString("tap_offsets", null));
                     emoji.load();
+                    engine.loadPairs(getAssets().open("word_pairs_en.txt.gz"));
                 } catch (Exception ignored) {
                 }
                 main.post(new Runnable() {
@@ -111,7 +113,7 @@ public class SkimmerIme extends InputMethodService implements KeyboardView.Host,
             main.removeCallbacks(saveLearned);
             engine.forgetLearned();
         }
-        if ("learned".equals(key)) return;
+        if ("learned".equals(key) || "tap_offsets".equals(key)) return;
         if (view != null) view.applyPrefs();
     }
 
@@ -119,6 +121,7 @@ public class SkimmerIme extends InputMethodService implements KeyboardView.Host,
         @Override
         public void run() {
             prefs.setLearned(engine.learnedCounts());
+            prefs.sp.edit().putString("tap_offsets", engine.tapOffsets()).apply();
         }
     };
 

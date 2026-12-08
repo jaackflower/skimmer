@@ -171,7 +171,7 @@ public class SetupActivity extends Activity {
         toggle("Learn from my typing (words you use most are preferred)", "learn", prefs.learn());
         Button forget = button("Forget what it learned");
         forget.setOnClickListener(v -> {
-            prefs.sp.edit().putString("learned", "").apply();
+            prefs.sp.edit().remove("tap_offsets").putString("learned", "").apply();
             android.widget.Toast.makeText(this, "Learned words forgotten", android.widget.Toast.LENGTH_SHORT).show();
         });
         root.addView(forget);
@@ -184,7 +184,7 @@ public class SetupActivity extends Activity {
         section("About");
         root.addView(label("Emoji: the full Unicode 18.0 list (1,923 emoji). Your phone's own emoji are used where it has them; "
             + "newer ones show with Twemoji pictures (CC-BY 4.0, Twitter/X and contributors).", 13, MUTED, false));
-        root.addView(label("English dictionary: 82,765 words (SymSpell frequency list, MIT).", 13, MUTED, false));
+        root.addView(label("English dictionary: 82,765 words and 242,342 word pairs (SymSpell frequency lists, MIT).", 13, MUTED, false));
         root.addView(label("Fonts: Inter, Nunito, Work Sans, Literata, EB Garamond and Fraunces (SIL Open Font License).", 13, MUTED, false));
     }
 

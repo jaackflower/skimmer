@@ -8,9 +8,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.zip.GZIPInputStream;
 
 /**
- * Word correction: final score = tap score x word probability x probability of the kind of mistake.
+ * Word correction: final score = tap score x word probability x probability of the kind of mistake. The word
+ * probability takes the word before into account ("of the" over "of thee"), and the tap score learns where the
+ * person actually taps each key.
  */
 final class Engine {
     /** Tap spread along x and y, in the engine's pixels (a Gaussian per axis). */
@@ -76,6 +79,22 @@ final class Engine {
     private final HashMap<Integer, int[]> byLen = new HashMap<>();
     private double logTotal;
     volatile boolean ready;
+
+    /** Word pairs: (first, second) dictionary positions packed in a long, sorted, with log P(second | first). */
+    private long[] pairKeys = new long[0];
+    private float[] pairLogP = new float[0];
+    /** Every entry's plain-letters position, so "it's" shares the pairs of "its". */
+    private int[] baseOf = new int[0];
+    /** How much the word before counts against how common a word is on its own. */
+    static final double CONTEXT = 0.5;
+
+    /**
+     * Where the person taps each key, learned from finished words: the average offset from the key's centre (key
+     * widths, rows) and how many taps it's from, plus the same over all keys for letters with few taps of their own.
+     */
+    private final float[][] tapOffset = new float[27][3];
+    /** How fast the averages follow new taps, the most they can move a key, and taps before a key trusts its own. */
+    static final float TAP_RATE = 0.04f, TAP_MAX = 0.33f, TAP_OWN = 25f;
 
     /** The middle row's nine keys span the full ten-key width (A and L reach the edges). */
     static final float MIDDLE_KEY = 10f / 9f;
@@ -145,6 +164,76 @@ final class Engine {
         ready = true;
     }
 
+    /** Loads word pairs ("first second count" lines, gzipped); words not in the dictionary are skipped. */
+    void loadPairs(InputStream in) throws Exception {
+        BufferedReader r = new BufferedReader(new InputStreamReader(new GZIPInputStream(in), StandardCharsets.UTF_8));
+        long[] ks = new long[250000];
+        double[] cs = new double[250000];
+        int n = 0;
+        // A copy of the index, so typing isn't held up while the file is read.
+        HashMap<String, Integer> idx;
+        synchronized (this) {
+            idx = new HashMap<>(index);
+        }
+        String line;
+        while ((line = r.readLine()) != null) {
+            int a = line.indexOf(' '), b = line.indexOf(' ', a + 1);
+            if (a <= 0 || b <= a) continue;
+            Integer i1 = idx.get(line.substring(0, a)), i2 = idx.get(line.substring(a + 1, b));
+            if (i1 == null || i2 == null) continue;
+            if (n == ks.length) {
+                ks = Arrays.copyOf(ks, n * 2);
+                cs = Arrays.copyOf(cs, n * 2);
+            }
+            ks[n] = (long) i1 << 32 | i2;
+            cs[n++] = Double.parseDouble(line.substring(b + 1).trim());
+        }
+        // Sort by pair, then turn counts into P(second | first) over all pairs starting with the same word.
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) order[i] = i;
+        final long[] fk = ks;
+        Arrays.sort(order, (x, y) -> Long.compare(fk[x], fk[y]));
+        long[] sk = new long[n];
+        float[] sp = new float[n];
+        for (int i = 0; i < n; ) {
+            int first = (int) (ks[order[i]] >>> 32), j = i;
+            double total = 0;
+            while (j < n && (int) (ks[order[j]] >>> 32) == first) total += cs[order[j++]];
+            for (int k = i; k < j; k++) {
+                sk[k] = ks[order[k]];
+                sp[k] = (float) Math.log(cs[order[k]] / total);
+            }
+            i = j;
+        }
+        synchronized (this) {
+            pairKeys = sk;
+            pairLogP = sp;
+        }
+    }
+
+    private void rebuildBase() {
+        baseOf = new int[keys.size()];
+        for (int i = 0; i < baseOf.length; i++) {
+            Integer b = index.get(new String(keys.get(i)));
+            baseOf[i] = b != null ? b : i;
+        }
+    }
+
+    /** log P(word | prev) for each word that follows prev in the pair list, by plain-letters position. */
+    private HashMap<Integer, Double> followers(String prev) {
+        HashMap<Integer, Double> out = new HashMap<>();
+        if (prev == null || pairKeys.length == 0) return out;
+        Integer p = index.get(prev.toLowerCase().replace("'", ""));
+        if (p == null) return out;
+        long lo = (long) p << 32;
+        int at = Arrays.binarySearch(pairKeys, lo);
+        if (at < 0) at = -at - 1;
+        for (int i = at; i < pairKeys.length && (int) (pairKeys[i] >>> 32) == p; i++) {
+            out.put((int) pairKeys[i], (double) pairLogP[i]);
+        }
+        return out;
+    }
+
     private void put(String key, String disp, double lp) {
         Integer i = index.get(key);
         if (i != null) {
@@ -184,7 +273,10 @@ final class Engine {
         if (at != null && !byDisplay.containsKey(k)) byDisplay.put(k, at);
         Integer n = used.get(k);
         if (n != null) applyLearned(k, n);
-        if (isNew && ready) rebuildLengths();
+        if (isNew && ready) {
+            rebuildLengths();
+            rebuildBase();
+        }
     }
 
     /** Counts one use of a word; words used often are preferred in corrections. Returns how often it was used. */
@@ -218,6 +310,7 @@ final class Engine {
     synchronized void forgetLearned() {
         used.clear();
         Arrays.fill(learned, 0);
+        for (float[] o : tapOffset) Arrays.fill(o, 0);
     }
 
     synchronized void removeUserWord(String word) {
@@ -230,18 +323,76 @@ final class Engine {
         return i != null && logP[i] > -500;
     }
 
-    private static double cost(Tap t, char c) {
+    private double cost(Tap t, char c) {
         float[] k = center(c);
         if (k == null) return -40;
-        double dx = t.x - k[0], dy = t.y - k[1];
+        float[] o = offset(Character.toLowerCase(c) - 'a');
+        double dx = t.x - k[0] - o[0], dy = t.y - k[1] - o[1];
         return -(dx * dx / (2 * SX * SX) + dy * dy / (2 * SY * SY));
     }
 
-    /** Ranked corrections (the typed letters themselves are not added). */
-    synchronized List<String> suggest(List<Tap> taps) {
+    /** Where the person taps key c (0..25) relative to its centre: its own average, mixed with the overall one. */
+    private float[] offset(int c) {
+        float[] own = tapOffset[c], all = tapOffset[26];
+        float w = Math.min(1f, own[2] / TAP_OWN);
+        return new float[]{w * own[0] + (1 - w) * all[0], w * own[1] + (1 - w) * all[1]};
+    }
+
+    /** Learns from a finished word: each tap against the centre of the letter it was meant for. */
+    synchronized void learnTaps(List<Tap> taps, String word) {
+        String w = word.toLowerCase();
+        if (w.length() != taps.size() || !w.matches("[a-z]+")) return;
+        for (int i = 0; i < taps.size(); i++) {
+            Tap t = taps.get(i);
+            int c = w.charAt(i) - 'a';
+            float[] k = CENTERS[c];
+            float dx = t.x - k[0], dy = t.y - k[1];
+            // A tap nearer another key than this one is a slip, not a habit.
+            if (Math.abs(dx) > 0.75f || Math.abs(dy) > 0.75f) continue;
+            for (float[] o : new float[][]{tapOffset[c], tapOffset[26]}) {
+                o[0] = clamp(o[0] + TAP_RATE * (dx - o[0]));
+                o[1] = clamp(o[1] + TAP_RATE * (dy - o[1]));
+                o[2] = Math.min(o[2] + 1, 10000);
+            }
+        }
+    }
+
+    private static float clamp(float v) {
+        return Math.max(-TAP_MAX, Math.min(TAP_MAX, v));
+    }
+
+    /** The learned tap offsets as text ("dx,dy,n" per key a..z, then over all keys, joined by ';'). */
+    synchronized String tapOffsets() {
+        StringBuilder b = new StringBuilder();
+        for (float[] o : tapOffset) {
+            if (b.length() > 0) b.append(';');
+            b.append(o[0]).append(',').append(o[1]).append(',').append((int) o[2]);
+        }
+        return b.toString();
+    }
+
+    synchronized void setTapOffsets(String s) {
+        String[] parts = s == null ? new String[0] : s.split(";");
+        for (int i = 0; i < tapOffset.length && i < parts.length; i++) {
+            String[] f = parts[i].split(",");
+            try {
+                tapOffset[i][0] = clamp(Float.parseFloat(f[0]));
+                tapOffset[i][1] = clamp(Float.parseFloat(f[1]));
+                tapOffset[i][2] = Float.parseFloat(f[2]);
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
+    /** Ranked corrections (the typed letters themselves are not added); prev is the word before, or null. */
+    synchronized List<String> suggest(List<Tap> taps, String prev) {
         ArrayList<String> out = new ArrayList<>();
         int n = taps.size();
         if (!ready || n == 0) return out;
+        if (baseOf.length != keys.size()) rebuildBase();
+        HashMap<Integer, Double> next = followers(prev);
+        // Words that never follow prev keep their own chance, scaled down; the others mix in P(word | prev).
+        double lAlone = next.isEmpty() ? 0 : Math.log(1 - CONTEXT);
         for (Tap t : taps) if (center(t.ch) == null) return out;
         // Every tap's score against every letter, worked out once, so each word is only table look-ups.
         double[][] table = new double[n][26];
@@ -261,7 +412,10 @@ final class Engine {
             for (int wi : list) {
                 // Tap scores are never above zero, so a word this unlikely cannot make the list.
                 double bonus = wi < learned.length ? learned[wi] : 0;
-                if (logP[wi] + bonus + lBest < floor) continue;
+                double lw = logP[wi] + lAlone;
+                Double pair = next.isEmpty() ? null : next.get(baseOf[wi]);
+                if (pair != null) lw = Math.log(CONTEXT * Math.exp(pair) + (1 - CONTEXT) * Math.exp(logP[wi]));
+                if (lw + bonus + lBest < floor) continue;
                 char[] w = keys.get(wi);
                 double s;
                 if (len == n) {
@@ -305,7 +459,7 @@ final class Engine {
                     }
                     s += lType;
                 }
-                s += logP[wi] + bonus;
+                s += lw + bonus;
                 if (s < floor) continue;
                 if (count < CAP) {
                     bestS[count] = s;

@@ -41,6 +41,10 @@ final class Composer {
     private int inputType;
     Set<String> userWords;
 
+    /** The last finished word and its taps, learned from once the next word is finished (unless it was undone). */
+    private ArrayList<Engine.Tap> pendingTaps;
+    private String pendingWord;
+
     private List<String> lastOptions;
     private int lastIndex;
     private String lastRaw, lastCommitted;
@@ -250,11 +254,33 @@ final class Composer {
     private void refresh() {
         boolean letters = true;
         for (Engine.Tap t : taps) letters &= Character.isLetter(t.ch);
-        live = suggestions && letters ? engine.suggest(taps) : Collections.<String>emptyList();
+        live = suggestions && letters ? engine.suggest(taps, previousWord()) : Collections.<String>emptyList();
         selected = 0;
     }
 
+    /** The word before the one being typed, if only spaces are between them (not after a full stop or comma). */
+    private String previousWord() {
+        String t = textBefore(48);
+        int end = t.length();
+        while (end > 0 && t.charAt(end - 1) == ' ') end--;
+        if (end == t.length() || end == 0) return null;
+        int start = end;
+        while (start > 0 && (Character.isLetter(t.charAt(start - 1)) || t.charAt(start - 1) == '\'')) start--;
+        return start < end && (start == 0 || Character.isWhitespace(t.charAt(start - 1))) ? t.substring(start, end) : null;
+    }
+
+    /** The finished word stood (the next one came, or typing moved on): learn where its taps landed. */
+    private void learnPendingTaps() {
+        if (pendingWord != null && host.learning() && engine.ready) {
+            engine.learnTaps(pendingTaps, pendingWord);
+            host.learnedChanged();
+        }
+        pendingWord = null;
+        pendingTaps = null;
+    }
+
     void reset() {
+        learnPendingTaps();
         history.clear();
         composing = "";
         forgetText();
@@ -335,6 +361,9 @@ final class Composer {
         history.add(current);
         if (history.size() > HISTORY) history.remove(0);
         learnWord(chosen, chosen.equalsIgnoreCase(raw));
+        learnPendingTaps();
+        pendingTaps = new ArrayList<>(taps);
+        pendingWord = chosen;
         taps.clear();
         live = Collections.emptyList();
         selected = 0;
@@ -385,6 +414,7 @@ final class Composer {
     /** Flick left: delete a word; on the symbols keyboard one character. */
     String flickLeft(boolean symbolsKeyboard) {
         forgetCycles();
+        pendingWord = null;
         InputConnection ic = ic();
         if (ic == null) return "";
         if (symbolsKeyboard || direct) {
@@ -476,6 +506,8 @@ final class Composer {
                 }
                 replaceCommitted(ri);
                 learnWord(lastRaw, true);
+                // The correction was wrong, so its taps teach nothing.
+                pendingWord = null;
                 return "Correction undone";
             }
             String key = lastRaw.toLowerCase();
@@ -536,6 +568,8 @@ final class Composer {
         }
         String trailing = lastCommitted.endsWith(" ") ? " " : "";
         String text = lastOptions.get(idx) + trailing;
+        // Another suggestion picked for the last word: that's the one its taps were aiming for.
+        if (pendingWord != null) pendingWord = lastOptions.get(idx);
         ic.beginBatchEdit();
         deleteBefore(ic, lastCommitted.length());
         commit(ic, text);
