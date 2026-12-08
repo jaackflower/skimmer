@@ -30,7 +30,7 @@ With every emoji up to Unicode 18.
 <p align="center"><code>see you tgere</code> &nbsp;→&nbsp; flick right &nbsp;→&nbsp; <code>see you there</code></p>
 
 > [!NOTE]
-> Beta, version 1.10. English only. Tested on Android 17; it should run on Android 8.0 or later.
+> Beta, version 1.11. English only. Tested on Android 17; it should run on Android 8.0 or later.
 
 ## Private by design
 
