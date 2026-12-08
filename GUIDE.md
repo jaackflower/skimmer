@@ -87,7 +87,7 @@ Open the Skimmer app, or tap the gear on the keyboard.
 
 | Setting | What it does |
 |:--|:--|
-| **Theme** | 15 themes, from Fresh (light) to True Black |
+| **Theme** | 12 themes: black and white, Catppuccin Latte and Mocha, Nord, Rosé Pine, Tokyo Night, Dracula, Dusk and Rainbow Mist |
 | **Font** | The phone's own, Inter, Nunito or Work Sans (sans serif), or Literata, EB Garamond or Fraunces (serif) |
 | **Size** | Big, Medium or Small |
 | **Flick length needed** | How far a flick has to travel, 50 to 200% |

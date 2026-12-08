@@ -34,22 +34,28 @@ final class Themes {
     }
 
     static final Theme[] ALL = {
+        // Black and white.
         t("Fresh", new String[]{"#ffffff"}, "#322659", "#40e0e0ea", "#40c8c8d8", "#ffe8e8e8", "#99322659", "#ff322659", "#30322659"),
-        t("Jet Black", new String[]{"#323232", "#191919"}, "#E1E1E1", "#55FFFFFF", "#55A3A3A3", "#A6A3A3A3", "#80E1E1E1", "#E1E1E1", "#30FFFFFF"),
-        t("Deep Blue", new String[]{"#08404c", "#091e48"}, "#E1E1E1", "#55FFFFFF", "#55A3A3A3", "#A6A3A3A3", "#80E1E1E1", "#E1E1E1", "#30FFFFFF"),
-        t("Key Lime", new String[]{"#a4e786", "#5ad427"}, "#404040", "#4dffffff", "#33ffffff", "#80f5f5f5", "#80404040", "#404040", "#30404040"),
-        t("Sunflower", new String[]{"#ffeb3b", "#fbc02d"}, "#404040", "#4dffffff", "#33ffffff", "#80f5f5f5", "#80404040", "#404040", "#30404040"),
-        t("Hot Pink", new String[]{"#c2185b"}, "#E1E1E1", "#55FFFFFF", "#55A3A3A3", "#A6A3A3A3", "#80E1E1E1", "#E1E1E1", "#30FFFFFF"),
         t("New Light", new String[]{"#d4d4d4"}, "#404040", "#99ffffff", "#73F5F5F5", "#BFF5F5F5", "#80404040", "#404040", "#30404040"),
+        t("Jet Black", new String[]{"#323232", "#191919"}, "#E1E1E1", "#55FFFFFF", "#55A3A3A3", "#A6A3A3A3", "#80E1E1E1", "#E1E1E1", "#30FFFFFF"),
         t("True Black", new String[]{"#000000"}, "#cdcdcd", "#25ffffff", "#25888888", "#A6A3A3A3", "#80e1e1e1", "#cdcdcd", "#30888888"),
-        t("Material Dark", new String[]{"#263238"}, "#eceff1", "#ff37474f", "#ff37474f", "#FF4db6ac", "#80eceff1", "#eceff1", "#304db6ac"),
-        t("Material Light", new String[]{"#eceff1"}, "#263238", "#ffcfd8dc", "#ffcfd8dc", "#A64db6ac", "#80263238", "#263238", "#304db6ac"),
-        t("Emerald", new String[]{"#12636d", "#0c3334"}, "#E1E1E1", "#9920b0c0", "#5520b0c0", "#A612636d", "#80E1E1E1", "#E1E1E1", "#30FFFFFF"),
-        t("Purple Haze", new String[]{"#321240", "#171636"}, "#E1E1E1", "#55FFFFFF", "#55A3A3A3", "#A6A3A3A3", "#80E1E1E1", "#E1E1E1", "#30FFFFFF"),
-        t("Sun Kiss", new String[]{"#ff9500", "#ff5e3a"}, "#404040", "#4dffffff", "#33ffffff", "#80f5f5f5", "#80404040", "#404040", "#30404040"),
-        t("Liquid Sky", new String[]{"#80c8ba", "#a1c0e5"}, "#404040", "#99ffffff", "#55ffffff", "#BFF5F5F5", "#80404040", "#404040", "#30404040"),
+        // Catppuccin (catppuccin.com, MIT).
+        t("Catppuccin Latte", new String[]{"#eff1f5"}, "#4c4f69", "#99e6e9ef", "#ffccd0da", "#ffbcc0cc", "#ff6c6f85", "#ff8839ef", "#408839ef"),
+        t("Catppuccin Mocha", new String[]{"#1e1e2e"}, "#cdd6f4", "#99313244", "#ff313244", "#ff45475a", "#ffa6adc8", "#ffcba6f7", "#50cba6f7"),
+        // Other modern palettes (each MIT).
+        t("Nord", new String[]{"#2e3440"}, "#eceff4", "#803b4252", "#ff434c5e", "#ff4c566a", "#b3d8dee9", "#ff88c0d0", "#5088c0d0"),
+        t("Rosé Pine", new String[]{"#191724"}, "#e0def4", "#991f1d2e", "#ff26233a", "#ff403d52", "#ff908caa", "#ffebbcba", "#50ebbcba"),
+        t("Tokyo Night", new String[]{"#1a1b26"}, "#c0caf5", "#8024283b", "#ff292e42", "#ff414868", "#ffa9b1d6", "#ff7aa2f7", "#507aa2f7"),
+        t("Dracula", new String[]{"#282a36"}, "#f8f8f2", "#8044475a", "#ff44475a", "#ff6272a4", "#b3f8f8f2", "#ffbd93f9", "#50ff79c6"),
+        t("Dusk", new String[]{"#1e1b4b", "#4c1d95"}, "#ede9fe", "#1affffff", "#2bffffff", "#66ffffff", "#b3ede9fe", "#ffffffff", "#40f0abfc"),
         t("Rainbow Mist", new String[]{"#a51d1d", "#bd6a11", "#cbb410", "#9eb741", "#3394aa"}, "#FFFFFF", "#30FFFFFF", "#30FFFFFF", "#80E1B228", "#adffffff", "#ffffffff", "#30FFFFFF"),
     };
+
+    /** The position of the theme with this name, or 0 (Fresh). */
+    static int indexOf(String name) {
+        for (int i = 0; i < ALL.length; i++) if (ALL[i].name.equals(name)) return i;
+        return 0;
+    }
 
     static Theme get(int i) {
         return ALL[Math.max(0, Math.min(ALL.length - 1, i))];

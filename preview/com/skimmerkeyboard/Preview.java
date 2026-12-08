@@ -39,7 +39,7 @@ public final class Preview extends JPanel {
     static final float[] SIZES = {1f, Engine.MIDDLE_KEY, 1f};
 
     private final Engine engine = new Engine();
-    private final Themes.Theme theme = Themes.ALL[1];
+    private final Themes.Theme theme = Themes.ALL[Themes.indexOf("Jet Black")];
     private final StringBuilder text = new StringBuilder();
     private final ArrayList<Engine.Tap> taps = new ArrayList<>();
     private List<String> live = Collections.emptyList();

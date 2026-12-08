@@ -124,12 +124,16 @@ public class SetupActivity extends Activity {
             g.setCornerRadius(8 * dp);
             g.setStroke((int) ((prefs.theme() == i ? 3 : 1) * dp), prefs.theme() == i ? ACCENT : 0xFFBBBBBB);
             sw.setBackground(g);
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            sw.setMaxLines(2);
+            sw.setPadding((int) (8 * dp), 0, (int) (8 * dp), 0);
+            sw.setLineSpacing(0, 0.9f);
+            // Aligned as boxes, not by their text, so a two-line name stays in line with its row.
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, GridLayout.FILL), GridLayout.spec(GridLayout.UNDEFINED));
             lp.width = (int) (100 * dp);
             lp.height = (int) (46 * dp);
             lp.setMargins((int) (4 * dp), (int) (4 * dp), (int) (4 * dp), (int) (4 * dp));
             sw.setOnClickListener(v -> {
-                prefs.sp.edit().putInt("theme", idx).apply();
+                prefs.sp.edit().putString("theme_name", Themes.ALL[idx].name).apply();
                 recreate();
             });
             grid.addView(sw, lp);

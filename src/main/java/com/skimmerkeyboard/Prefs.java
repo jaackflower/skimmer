@@ -25,7 +25,20 @@ final class Prefs {
         sp = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
 
-    int theme() { return sp.getInt("theme", 0); }
+    /** Themes were once saved by position; these are the names those positions had. */
+    private static final String[] OLD_THEMES = {"Fresh", "Jet Black", "Deep Blue", "Key Lime", "Sunflower", "Hot Pink",
+        "New Light", "True Black", "Material Dark", "Material Light", "Emerald", "Purple Haze", "Sun Kiss", "Liquid Sky",
+        "Rainbow Mist"};
+
+    /** Position in Themes.ALL of the chosen theme, saved by name; a theme that's gone falls back to Fresh. */
+    int theme() {
+        String name = sp.getString("theme_name", null);
+        if (name == null) {
+            int old = sp.getInt("theme", 0);
+            name = old >= 0 && old < OLD_THEMES.length ? OLD_THEMES[old] : "";
+        }
+        return Themes.indexOf(name);
+    }
     int size() { return sp.getInt("size", 1); }
     /** Index into Fonts.NAMES; 0 is the phone's own font. */
     int font() { return sp.getInt("font", 0); }
