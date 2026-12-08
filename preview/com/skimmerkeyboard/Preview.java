@@ -352,7 +352,6 @@ public final class Preview extends JPanel {
         g.setColor(c(theme.homerow));
         g.fillRect(0, (int) (top + BAR_H - 1), W, 1);
         drawGear(g, W - 26, cy, 9);
-        drawSmiley(g, W - 70, cy, 11);
         List<String> o = options();
         float x = 12;
         if (o.isEmpty()) {
@@ -449,7 +448,6 @@ public final class Preview extends JPanel {
         g.drawLine((int) (cx - d), (int) (y + d), (int) (cx + d), (int) (y - d));
     }
 
-    /** A plain smiley face in place of the emoji button (the phone draws the real emoji). */
     /** The emoji key: a plain outline smiley in the key colour, like the phone. */
     private void drawSmileyIcon(Graphics2D g, float x, float y, float r) {
         g.setColor(c(theme.letters));
@@ -459,16 +457,6 @@ public final class Preview extends JPanel {
         float d = r * 0.24f;
         g.fill(new java.awt.geom.Ellipse2D.Float(x - r * 0.36f - d / 2, y - r * 0.28f - d / 2, d, d));
         g.fill(new java.awt.geom.Ellipse2D.Float(x + r * 0.36f - d / 2, y - r * 0.28f - d / 2, d, d));
-    }
-
-    private void drawSmiley(Graphics2D g, float x, float y, float r) {
-        g.setColor(new Color(0xFF, 0xCC, 0x33));
-        g.fill(new java.awt.geom.Ellipse2D.Float(x - r, y - r, 2 * r, 2 * r));
-        g.setColor(new Color(0x66, 0x44, 0x00));
-        g.fill(new java.awt.geom.Ellipse2D.Float(x - r * 0.45f, y - r * 0.35f, r * 0.22f, r * 0.3f));
-        g.fill(new java.awt.geom.Ellipse2D.Float(x + r * 0.23f, y - r * 0.35f, r * 0.22f, r * 0.3f));
-        g.setStroke(new BasicStroke(1.6f));
-        g.draw(new java.awt.geom.Arc2D.Float(x - r * 0.55f, y - r * 0.45f, r * 1.1f, r * 1.1f, 200, 140, java.awt.geom.Arc2D.OPEN));
     }
 
     private void drawGear(Graphics2D g, float x, float y, float r) {

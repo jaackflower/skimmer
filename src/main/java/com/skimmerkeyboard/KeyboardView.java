@@ -133,7 +133,7 @@ final class KeyboardView extends View {
     private final ArrayList<RectF> candRects = new ArrayList<>();
     private final ArrayList<RectF> predRects = new ArrayList<>();
     private final ArrayList<String> predEmoji = new ArrayList<>();
-    private final RectF gearRect = new RectF(), emojiBtnRect = new RectF();
+    private final RectF gearRect = new RectF();
 
     // Emoji panel.
     int emojiTab = 1;
@@ -338,10 +338,6 @@ final class KeyboardView extends View {
         gearRect.set(right - 40 * dp, 0, right, barH);
         drawGear(c, gearRect.centerX(), cyBar, 9 * dp, theme.candy);
         right -= 44 * dp;
-        emojiBtnRect.set(right - 40 * dp, 0, right, barH);
-        if (mode == Mode.EMOJI) text(c, "ABC", emojiBtnRect.centerX(), cyBar, 14 * dp, theme.candyFocus, Paint.Align.CENTER, true);
-        else drawEmoji(c, "😊", emojiBtnRect.centerX(), cyBar, 26 * dp);
-        right -= 46 * dp;
         String word = comp.lastWord();
         if (word != null) {
             List<Emoji.Item> preds = host.emoji().forWord(word);
@@ -1177,8 +1173,6 @@ final class KeyboardView extends View {
             } else {
                 host.openSettings();
             }
-        } else if (mode != Mode.EMOJI_SEARCH && emojiBtnRect.contains(x, y)) {
-            mode = mode == Mode.EMOJI ? Mode.LETTERS : Mode.EMOJI;
         } else {
             for (int i = 0; i < predRects.size(); i++) {
                 if (predRects.get(i).contains(x, y)) {
