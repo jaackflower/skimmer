@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- three rows of dots for keys, and a flick arrow -->
+    <path android:fillColor="#E1E1E1" android:pathData="M34,40m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M44,40m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M54,40m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M64,40m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M74,40m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path android:fillColor="#E1E1E1" android:pathData="M39,52m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M49,52m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M59,52m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M69,52m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path android:fillColor="#4DB6AC" android:pathData="M36,64h30v-5l10,8l-10,8v-5h-30z" />
+</vector>

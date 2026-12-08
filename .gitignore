@@ -1,0 +1,22 @@
+# Build output
+build/
+.gradle/
+*.apk
+tools/emoji-export/target/
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signing keys and passwords never go in the repo
+*.jks
+*.keystore
+*.properties.local
+skimmer-release.properties
+
+# Working notes and screenshots, kept off GitHub
+MECHANICS.md
+mechanics.json
+shots/

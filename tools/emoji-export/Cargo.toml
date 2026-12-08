@@ -1,0 +1,15 @@
+[package]
+name = "emoji-export"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Regenerates app/src/main/assets/emoji.tsv and app/src/main/assets/twemoji/ from the latest Unicode emoji list.
+# Search keywords come from CLDR 47 (cldr/, from the npm packages cldr-annotations-full and
+# cldr-annotations-derived-full, en):
+#   cargo run --release --manifest-path app/tools/emoji-export/Cargo.toml -- app/src/main/assets
+
+[dependencies]
+emojis = "0.9.1"
+serde_json = "1"
+twemoji-assets = { version = "1.5.1", default-features = false, features = ["png", "names"] }
