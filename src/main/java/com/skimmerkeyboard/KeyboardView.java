@@ -8,7 +8,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -294,9 +293,10 @@ final class KeyboardView extends View {
 
     private void text(Canvas c, String s, float x, float y, float size, int color, Paint.Align align, boolean bold) {
         paint.setColor(color);
-        paint.setTextSize(size);
         paint.setTextAlign(align);
-        paint.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        int font = host.prefs().font();
+        paint.setTypeface(Fonts.get(getContext(), font, bold));
+        paint.setTextSize(size * Fonts.scale(font));
         Paint.FontMetrics fm = paint.getFontMetrics();
         c.drawText(s, x, y - (fm.ascent + fm.descent) / 2f, paint);
     }
@@ -366,8 +366,9 @@ final class KeyboardView extends View {
         for (int i = 0; i < opts.size(); i++) {
             boolean sel = i == hi;
             float size = (sel ? 18 : 16) * dp;
-            paint.setTextSize(size);
-            paint.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            int font = host.prefs().font();
+            paint.setTextSize(size * Fonts.scale(font));
+            paint.setTypeface(Fonts.get(getContext(), font, sel));
             float tw = paint.measureText(opts.get(i)) + 22 * dp;
             if (x + tw > right) break;
             RectF r = new RectF(x, 0, x + tw, barH);
@@ -601,7 +602,7 @@ final class KeyboardView extends View {
         }
         float a = age > 1000 ? 1 - (age - 1000) / 400f : 1;
         paint.setTextSize(14 * dp);
-        paint.setTypeface(Typeface.DEFAULT);
+        paint.setTypeface(Fonts.get(getContext(), host.prefs().font(), false));
         float tw = paint.measureText(toast);
         RectF r = new RectF(getWidth() / 2f - tw / 2 - 14 * dp, barH + 6 * dp, getWidth() / 2f + tw / 2 + 14 * dp, barH + 34 * dp);
         paint.setColor(Color.argb((int) (190 * a), 0, 0, 0));

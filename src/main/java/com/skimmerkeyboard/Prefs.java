@@ -27,6 +27,8 @@ final class Prefs {
 
     int theme() { return sp.getInt("theme", 0); }
     int size() { return sp.getInt("size", 1); }
+    /** Index into Fonts.NAMES; 0 is the phone's own font. */
+    int font() { return sp.getInt("font", 0); }
     /** Flick sensitivity: the length needed is multiplied by this. Default 1.0. */
     float swipeFactor() { return sp.getFloat("swipe_factor", 1.0f); }
     /** How long a press must be held to count as held. Default 200 ms. */

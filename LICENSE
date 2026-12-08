@@ -29,6 +29,9 @@ Bundled data under other licences:
   (https://creativecommons.org/licenses/by/4.0/).
 - src/main/assets/words_en.txt: SymSpell English frequency dictionary,
   Copyright (c) 2025 Wolf Garbe, MIT License.
+- src/main/assets/fonts/: Inter, Nunito, Work Sans, Literata, EB Garamond and
+  Fraunces, each Copyright its project authors, SIL Open Font License 1.1
+  (src/main/assets/fonts/OFL.txt). Cut down to Latin characters.
 - tools/emoji-export/cldr/ and the keywords in src/main/assets/emoji.tsv:
   Unicode CLDR data, Copyright © 1991-2026 Unicode, Inc., Unicode License V3
   (tools/emoji-export/cldr/LICENSE).

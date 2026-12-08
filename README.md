@@ -79,6 +79,7 @@ Built by **[jaackflower](https://github.com/jaackflower)**.
 
 Emoji pictures are [Twemoji](https://github.com/jdecked/twemoji), © Twitter, Inc and other contributors, [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The English dictionary is the [SymSpell](https://github.com/wolfgarbe/symspell_rs) frequency list, © Wolf Garbe, MIT.
+Fonts are [Inter](https://github.com/rsms/inter), [Nunito](https://github.com/googlefonts/nunito), [Work Sans](https://github.com/weiweihuanghuang/Work-Sans), [Literata](https://github.com/googlefonts/literata), [EB Garamond](https://github.com/octaviopardo/EBGaramond12) and [Fraunces](https://github.com/undercasetype/Fraunces), [SIL Open Font License](src/main/assets/fonts/OFL.txt).
 Emoji names and search keywords are from [Unicode CLDR](https://cldr.unicode.org/), © Unicode, Inc, [Unicode License V3](tools/emoji-export/cldr/LICENSE).
 Skimmer is [MIT licensed](LICENSE).
 

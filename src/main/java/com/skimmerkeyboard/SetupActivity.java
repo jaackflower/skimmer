@@ -136,6 +136,10 @@ public class SetupActivity extends Activity {
         }
         root.addView(grid);
 
+        section("Font");
+        fontRow("Sans serif", 0, Fonts.FIRST_SERIF);
+        fontRow("Serif", Fonts.FIRST_SERIF, Fonts.NAMES.length);
+
         section("Keyboard");
         RadioGroup sizes = new RadioGroup(this);
         sizes.setOrientation(RadioGroup.HORIZONTAL);
@@ -222,6 +226,44 @@ public class SetupActivity extends Activity {
     // Small builders.
 
     private interface IntSink { void set(int v); }
+
+    /** Tiles for fonts from..to-1, each name shown in its own font. */
+    private void fontRow(String title, int from, int to) {
+        root.addView(label(title, 13, MUTED, false));
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(4);
+        for (int i = from; i < to; i++) {
+            final int idx = i;
+            TextView t = new TextView(this);
+            t.setText(Fonts.NAMES[i]);
+            t.setTypeface(Fonts.get(this, i, false));
+            t.setTextColor(INK);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(14);
+            t.setMaxLines(1);
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(0xFFFFFFFF);
+            g.setCornerRadius(8 * dp);
+            g.setStroke((int) ((prefs.font() == i ? 3 : 1) * dp), prefs.font() == i ? ACCENT : 0xFFBBBBBB);
+            t.setBackground(g);
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+            lp.width = 0;
+            lp.height = (int) (46 * dp);
+            lp.setMargins((int) (4 * dp), (int) (4 * dp), (int) (4 * dp), (int) (4 * dp));
+            t.setOnClickListener(v -> {
+                prefs.sp.edit().putInt("font", idx).apply();
+                recreate();
+            });
+            grid.addView(t, lp);
+        }
+        // Empty cells keep a short row's tiles the same width as a full one.
+        for (int i = to - from; i < 4; i++) {
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+            lp.width = 0;
+            grid.addView(new android.view.View(this), lp);
+        }
+        root.addView(grid, matchWrap(0));
+    }
 
     private TextView label(String s, int sp, int color, boolean bold) {
         TextView t = new TextView(this);
