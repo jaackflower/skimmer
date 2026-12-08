@@ -178,10 +178,15 @@ final class KeyboardView extends View {
         return mode == Mode.SYMBOLS0 || mode == Mode.SYMBOLS1;
     }
 
+    /** The space bar's row is this many times as tall as a letter row, so it's harder to miss. */
+    static final float SPACE_ROW = 1.3f;
+
     private float keysHeight() {
         float base = Prefs.SIZE_DP[Math.max(0, Math.min(2, host.prefs().size()))] * dp;
-        if (host.prefs().numberRow()) base += base / 4f;
-        return base;
+        float row = base / 4f;
+        if (host.prefs().numberRow()) base += row;
+        // The taller space bar row adds to the keyboard instead of shrinking the letters.
+        return base + (SPACE_ROW - 1) * row;
     }
 
     @Override
@@ -198,8 +203,8 @@ final class KeyboardView extends View {
         boolean letters = mode == Mode.LETTERS || mode == Mode.EMOJI_SEARCH;
         boolean numberRow = mode == Mode.LETTERS && host.prefs().numberRow();
         if (!host.prefs().holdSpace()) hideSpace = false;
-        int rows = 3 + (numberRow ? 1 : 0) + (hideSpace ? 0 : 1);
-        rh = h / rows;
+        int rows = 3 + (numberRow ? 1 : 0);
+        rh = h / (rows + (hideSpace ? 0 : SPACE_ROW));
         kw = w / 10f;
         float y = top;
         String r0, r1, r2;
@@ -232,7 +237,7 @@ final class KeyboardView extends View {
             float[] ws = {1.15f, 0.85f, 6f, 0.85f, 1.15f};
             float x = 0;
             for (int i = 0; i < k.length; i++) {
-                keys.add(new Key(k[i], ' ', new RectF(x, y, x + ws[i] * kw, y + rh)));
+                keys.add(new Key(k[i], ' ', new RectF(x, y, x + ws[i] * kw, y + SPACE_ROW * rh)));
                 x += ws[i] * kw;
             }
         }
@@ -588,7 +593,10 @@ final class KeyboardView extends View {
 
     private void pill(Canvas c, RectF r) {
         RectF p = new RectF(r);
-        p.inset(Math.min(r.width() * 0.08f, 6 * dp), r.height() * 0.2f);
+        p.inset(Math.min(r.width() * 0.08f, 6 * dp), r.height() * 0.15f);
+        // Never taller than it's wide (Enter on the tall bottom row).
+        float extra = p.height() - p.width() * 0.8f;
+        if (extra > 0) p.inset(0, extra / 2);
         paint.setColor(theme.button);
         c.drawRoundRect(p, p.height() / 2, p.height() / 2, paint);
     }
