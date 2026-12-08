@@ -27,7 +27,7 @@ With every emoji up to Unicode 18.
 |:--|:--|:--|:--|
 | Tap close to the letters. | Space, with the word corrected. | Not that word? The next one. | Delete the whole word. |
 
-<p align="center"><code>tgere</code> &nbsp;→&nbsp; flick right &nbsp;→&nbsp; <code>there </code></p>
+<p align="center"><code>see you tgere</code> &nbsp;→&nbsp; flick right &nbsp;→&nbsp; <code>see you there</code></p>
 
 > [!NOTE]
 > Beta, version 1.9. English only. Tested on Android 17; it should run on Android 8.0 or later.
