@@ -229,7 +229,8 @@ final class KeyboardView extends View {
         y += rh;
         if (!hideSpace) {
             Kind[] k = {letters && mode != Mode.EMOJI_SEARCH ? Kind.TO_SYMBOLS : Kind.TO_LETTERS, Kind.EMOJI, Kind.SPACE, Kind.PERIOD, Kind.ENTER};
-            float[] ws = {1.5f, 1f, 5f, 1f, 1.5f};
+            // A wide space bar: a tap just off it would otherwise join two words.
+            float[] ws = {1.15f, 0.85f, 6f, 0.85f, 1.15f};
             float x = 0;
             for (int i = 0; i < k.length; i++) {
                 keys.add(new Key(k[i], ' ', new RectF(x, y, x + ws[i] * kw, y + rh)));
@@ -586,7 +587,7 @@ final class KeyboardView extends View {
 
     private void pill(Canvas c, RectF r) {
         RectF p = new RectF(r);
-        p.inset(r.width() * 0.08f, r.height() * 0.2f);
+        p.inset(Math.min(r.width() * 0.08f, 6 * dp), r.height() * 0.2f);
         paint.setColor(theme.button);
         c.drawRoundRect(p, p.height() / 2, p.height() / 2, paint);
     }

@@ -148,9 +148,9 @@ public final class Preview extends JPanel {
             i = Math.max(0, Math.min(keys.length() - 1, i));
             tapLetter(keys.charAt(i), col, row);
         } else {
-            if (col >= 3.5f && col < 8.5f) space();
-            else if (col >= 8.5f) enter();
-            else if (col >= 7.5f) {
+            if (col >= 2f && col < 8f) space();
+            else if (col >= 8.85f) enter();
+            else if (col >= 8f) {
                 commitWord("");
                 text.append(". ");
                 shift = true;
@@ -392,14 +392,14 @@ public final class Preview extends JPanel {
         drawShift(g, 0.75f * kw, y3, 9);
         drawBackspace(g, 9.25f * kw, y3, 9);
         float y4 = top + 3.5f * rh;
-        text(g, "123", 0.75f * kw, y4, 15, c(theme.letters), false, true);
-        drawSmileyIcon(g, 2f * kw, y4, 11);
-        pill(g, 3.5f * kw, y4, 5f * kw);
-        text(g, ".", 9f * kw - 0.5f * kw, y4, 26, c(theme.letters), false, true);
-        pill(g, 8.5f * kw, y4, 1.5f * kw);
+        text(g, "123", 0.575f * kw, y4, 15, c(theme.letters), false, true);
+        drawSmileyIcon(g, 1.575f * kw, y4, 11);
+        pill(g, 2f * kw, y4, 6f * kw);
+        text(g, ".", 8.425f * kw, y4, 26, c(theme.letters), false, true);
+        pill(g, 8.85f * kw, y4, 1.15f * kw);
         g.setColor(c(theme.letters));
         g.setStroke(new BasicStroke(2f));
-        float ex = 9.25f * kw;
+        float ex = 9.425f * kw;
         Path2D p = new Path2D.Float();
         p.moveTo(ex + 9, y4 - 6);
         p.lineTo(ex + 9, y4 + 3);
@@ -411,7 +411,7 @@ public final class Preview extends JPanel {
     }
 
     private void pill(Graphics2D g, float x, float cy, float w) {
-        float inset = w * 0.08f, ph = rowH() * 0.6f;
+        float inset = Math.min(w * 0.08f, 6), ph = rowH() * 0.6f;
         g.setColor(c(theme.button));
         g.fill(new RoundRectangle2D.Float(x + inset, cy - ph / 2, w - 2 * inset, ph, ph, ph));
     }
