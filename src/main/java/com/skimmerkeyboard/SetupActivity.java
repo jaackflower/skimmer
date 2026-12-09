@@ -19,6 +19,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.GridLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -40,6 +41,7 @@ public class SetupActivity extends Activity {
     private View enableRow, pickRow;
     private float dp;
     private LinearLayout dictList;
+    private TextView dictNavSub;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -81,42 +83,35 @@ public class SetupActivity extends Activity {
         super.onResume();
         updateStatus();
         refreshDictionary();
+        if (dictNavSub != null) {
+            int n = prefs.userWords().size();
+            dictNavSub.setText(n == 0 ? "Words you add" : n == 1 ? "1 word" : n + " words");
+        }
+    }
+
+    /** Which page this is: the home page (null) or one of the pages it links to. */
+    private String page() {
+        return getIntent().getStringExtra("page");
     }
 
     private void build() {
-        header();
+        String page = page();
+        if (page == null) {
+            home();
+            return;
+        }
+        switch (page) {
+            case "gestures": gesturesPage(); break;
+            case "look": lookPage(); break;
+            case "keyboard": keyboardPage(); break;
+            case "typing": typingPage(); break;
+            case "dictionary": dictionaryPage(); break;
+            default: aboutPage();
+        }
+    }
 
-        // Getting started: hidden steps once they're done.
-        statusCard = card();
-        LinearLayout statusTop = new LinearLayout(this);
-        statusTop.setOrientation(LinearLayout.VERTICAL);
-        statusTop.setPadding(px(16), px(14), px(16), px(14));
-        statusTitle = label("", 16, ink, true);
-        statusText = label("", 14, muted, false);
-        statusTop.addView(statusTitle);
-        statusTop.addView(statusText);
-        statusCard.addView(statusTop);
-        enableRow = actionRow(statusCard, "1", "Turn on Skimmer", "In your phone's keyboard settings",
-            v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        pickRow = actionRow(statusCard, "2", "Switch to Skimmer", "Choose it as your keyboard", v -> {
-            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showInputMethodPicker();
-        });
-        root.addView(statusCard, matchWrap(16));
-
-        EditText test = new EditText(this);
-        test.setHint("Try it here…");
-        test.setHintTextColor(muted);
-        test.setTextColor(ink);
-        test.setTextSize(16);
-        test.setMinLines(3);
-        test.setGravity(Gravity.TOP);
-        test.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        test.setBackground(rounded(surface, 16, line));
-        test.setPadding(px(16), px(14), px(16), px(14));
-        root.addView(test, matchWrap(12));
-
-        section("Gestures");
+    private void gesturesPage() {
+        topBar("Gestures");
         LinearLayout gestures = card();
         String[][] list = {
             {"Flick right", "Space, using the highlighted correction"},
@@ -140,7 +135,10 @@ public class SetupActivity extends Activity {
             row.addView(label(g[1], 14, muted, false));
         }
         root.addView(gestures, matchWrap(0));
+    }
 
+    private void lookPage() {
+        topBar("Look");
         section("Theme");
         LinearLayout themeCard = card();
         GridLayout grid = new GridLayout(this);
@@ -157,8 +155,8 @@ public class SetupActivity extends Activity {
             sw.setTextSize(13);
             if (on) sw.setTypeface(Typeface.DEFAULT_BOLD);
             GradientDrawable g = t.background.length > 1
-                ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, t.background)
-                : new GradientDrawable();
+        ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, t.background)
+        : new GradientDrawable();
             if (t.background.length == 1) g.setColor(t.background[0]);
             g.setCornerRadius(12 * dp);
             g.setStroke(px(on ? 3 : 1), on ? accent : line);
@@ -172,8 +170,8 @@ public class SetupActivity extends Activity {
             lp.height = px(56);
             lp.setMargins(px(4), px(4), px(4), px(4));
             sw.setOnClickListener(v -> {
-                prefs.sp.edit().putString("theme_name", Themes.ALL[idx].name).apply();
-                recreate();
+        prefs.sp.edit().putString("theme_name", Themes.ALL[idx].name).apply();
+        recreate();
             });
             grid.addView(sw, lp);
         }
@@ -189,6 +187,11 @@ public class SetupActivity extends Activity {
         fontRow(fontCard, "Serif", Fonts.FIRST_SERIF, Fonts.NAMES.length);
         root.addView(fontCard, matchWrap(0));
 
+        tryIt();
+    }
+
+    private void keyboardPage() {
+        topBar("Keyboard");
         section("Size and feel");
         LinearLayout feel = card();
         LinearLayout sizeRow = row(feel);
@@ -201,14 +204,22 @@ public class SetupActivity extends Activity {
         toggleIn(feel, "Key sounds", null, "sound", prefs.sound());
         root.addView(feel, matchWrap(0));
 
-        section("Typing");
+        section("Layout");
+        LinearLayout layout = card();
+        toggleIn(layout, "Number row", null, "number_row", prefs.numberRow());
+        toggleIn(layout, "Two-finger gestures", "Shift, hide keyboard, symbols", "two_finger", prefs.twoFinger());
+        toggleIn(layout, "Flick down and hold hides the space bar", null, "hold_space", prefs.holdSpace());
+        root.addView(layout, matchWrap(0));
+        tryIt();
+    }
+
+    private void typingPage() {
+        topBar("Typing");
+        section("Corrections");
         LinearLayout typing = card();
         toggleIn(typing, "Correct words automatically", null, "autocorrect", prefs.autocorrect());
         toggleIn(typing, "Keep single letters as typed", "G stays G", "keep_single", prefs.keepSingle());
         toggleIn(typing, "Capitalise new sentences", null, "autocap", prefs.autocap());
-        toggleIn(typing, "Number row", null, "number_row", prefs.numberRow());
-        toggleIn(typing, "Two-finger gestures", "Shift, hide keyboard, symbols", "two_finger", prefs.twoFinger());
-        toggleIn(typing, "Flick down and hold hides the space bar", null, "hold_space", prefs.holdSpace());
         root.addView(typing, matchWrap(0));
 
         section("Learning");
@@ -223,14 +234,23 @@ public class SetupActivity extends Activity {
         });
         root.addView(learning, matchWrap(0));
 
-        section("Your dictionary");
+        tryIt();
+    }
+
+    private void dictionaryPage() {
+        topBar("Your dictionary");
+        TextView how = label("Your own words, known alongside the built-in dictionary. To add one, flick up round to the word as typed (far right).", 14, muted, false);
+        how.setPadding(px(8), 0, px(8), px(12));
+        root.addView(how);
         LinearLayout dictCard = card();
         dictList = new LinearLayout(this);
         dictList.setOrientation(LinearLayout.VERTICAL);
         dictCard.addView(dictList);
         root.addView(dictCard, matchWrap(0));
+    }
 
-        section("About");
+    private void aboutPage() {
+        topBar("About");
         LinearLayout about = card();
         about.setPadding(px(16), px(12), px(16), px(12));
         about.addView(label("Emoji: the full Unicode 18.0 list (1,923 emoji). Your phone's own emoji are used where it has them; "
@@ -240,20 +260,98 @@ public class SetupActivity extends Activity {
         root.addView(about, matchWrap(0));
     }
 
+    private void home() {
+        header();
+
+        // Getting started: hidden steps once they're done.
+        statusCard = card();
+        LinearLayout statusTop = new LinearLayout(this);
+        statusTop.setOrientation(LinearLayout.VERTICAL);
+        statusTop.setPadding(px(16), px(14), px(16), px(14));
+        statusTitle = label("", 16, ink, true);
+        statusText = label("", 14, muted, false);
+        statusTop.addView(statusTitle);
+        statusTop.addView(statusText);
+        statusCard.addView(statusTop);
+        enableRow = actionRow(statusCard, "1", "Turn on Skimmer", "In your phone's keyboard settings",
+            v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+        pickRow = actionRow(statusCard, "2", "Switch to Skimmer", "Choose it as your keyboard", v -> {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showInputMethodPicker();
+        });
+        root.addView(statusCard, matchWrap(16));
+
+        tryIt();
+
+        section("Settings");
+        LinearLayout nav = card();
+        navRow(nav, "👆", "Gestures", "Flicks, holds and two-finger moves", "gestures");
+        navRow(nav, "🎨", "Look", "Theme, font, rainbow letters", "look");
+        navRow(nav, "⌨️", "Keyboard", "Size, flick length, sounds and layout", "keyboard");
+        navRow(nav, "✏️", "Typing", "Corrections and learning", "typing");
+        dictNavSub = navRow(nav, "📖", "Your dictionary", "", "dictionary");
+        navRow(nav, "ℹ️", "About", "Emoji, dictionary and fonts", "about");
+        root.addView(nav, matchWrap(0));
+    }
+
+    /** A sub-page's title with a way back. */
+    private void topBar(String title) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = label("‹", 34, ink, false);
+        back.setGravity(Gravity.CENTER);
+        back.setPadding(0, 0, 0, px(4));
+        back.setBackground(rounded(surface, 22, line));
+        back.setOnClickListener(v -> finish());
+        bar.addView(back, new LinearLayout.LayoutParams(px(44), px(44)));
+        TextView t = label(title, 24, ink, true);
+        t.setPadding(px(14), 0, 0, 0);
+        bar.addView(t);
+        bar.setPadding(0, 0, 0, px(16));
+        root.addView(bar);
+    }
+
+    /** A row on the home page that opens another page; returns its second line. */
+    private TextView navRow(LinearLayout parent, String icon, String title, String sub, final String page) {
+        LinearLayout r = row(parent);
+        TextView i = label(icon, 18, ink, false);
+        i.setGravity(Gravity.CENTER);
+        i.setPadding(0, 0, 0, 0);
+        i.setBackground(rounded(accentSoft, 10, 0));
+        r.addView(i, new LinearLayout.LayoutParams(px(36), px(36)));
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setPadding(px(14), 0, px(8), 0);
+        text.addView(label(title, 16, ink, true));
+        TextView s = label(sub, 13, muted, false);
+        text.addView(s);
+        r.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        r.addView(label("›", 22, muted, false));
+        r.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class).putExtra("page", page)));
+        return s;
+    }
+
+    /** A box to try the keyboard in. */
+    private void tryIt() {
+        EditText test = new EditText(this);
+        test.setHint("Try it here…");
+        test.setHintTextColor(muted);
+        test.setTextColor(ink);
+        test.setTextSize(16);
+        test.setMinLines(3);
+        test.setGravity(Gravity.TOP);
+        test.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        test.setBackground(rounded(surface, 16, line));
+        test.setPadding(px(16), px(14), px(16), px(14));
+        root.addView(test, matchWrap(page() == null ? 12 : 28));
+    }
+
     private void header() {
         LinearLayout h = new LinearLayout(this);
         h.setGravity(Gravity.CENTER_VERTICAL);
-        TextView icon = new TextView(this);
-        icon.setText("→");
-        icon.setTextSize(22);
-        icon.setTypeface(Typeface.DEFAULT_BOLD);
-        icon.setTextColor(0xFF4DB6AC);
-        icon.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0xFF222222);
-        icon.setBackground(bg);
-        h.addView(icon, new LinearLayout.LayoutParams(px(48), px(48)));
+        ImageView icon = new ImageView(this);
+        icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        h.addView(icon, new LinearLayout.LayoutParams(px(52), px(52)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(px(14), 0, 0, 0);
@@ -280,7 +378,7 @@ public class SetupActivity extends Activity {
         final Set<String> words = prefs.userWords();
         if (words.isEmpty()) {
             LinearLayout r = row(dictList);
-            r.addView(label("No words yet. Flick up round to the word as typed (far right) to add it.", 14, muted, false));
+            r.addView(label("No words yet.", 14, muted, false));
             return;
         }
         ArrayList<String> sorted = new ArrayList<>(words);
@@ -301,6 +399,7 @@ public class SetupActivity extends Activity {
     }
 
     private void updateStatus() {
+        if (statusCard == null) return;
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         boolean enabled = false;
         if (imm != null) {
