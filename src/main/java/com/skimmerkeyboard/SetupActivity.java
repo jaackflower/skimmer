@@ -3,6 +3,8 @@ package com.skimmerkeyboard;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -14,27 +16,28 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Set;
 
 /** Setup and settings: turn the keyboard on, try it, choose a theme and options. */
 public class SetupActivity extends Activity {
-    private static final int INK = 0xFF322659, MUTED = 0xFF6B6B7B, ACCENT = 0xFF4DB6AC, PAGE = 0xFFEEF0F4;
+    // Colours, light or dark to match the phone.
+    private int ink, muted, accent, accentSoft, page, surface, line, good, goodSoft, warn, warnSoft, danger;
     private Prefs prefs;
     private LinearLayout root;
-    private TextView status;
+    private LinearLayout statusCard;
+    private TextView statusTitle, statusText;
+    private View enableRow, pickRow;
     private float dp;
     private LinearLayout dictList;
 
@@ -43,13 +46,31 @@ public class SetupActivity extends Activity {
         super.onCreate(state);
         prefs = new Prefs(this);
         dp = getResources().getDisplayMetrics().density;
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        ink = dark ? 0xFFECEAF4 : 0xFF322659;
+        muted = dark ? 0xFFA09DB0 : 0xFF6B6B7B;
+        accent = dark ? 0xFF6FD3C8 : 0xFF2A9D92;
+        accentSoft = dark ? 0xFF1F3B3A : 0xFFE0F2F0;
+        page = dark ? 0xFF121117 : 0xFFF2F3F7;
+        surface = dark ? 0xFF1E1C26 : 0xFFFFFFFF;
+        line = dark ? 0xFF2E2B38 : 0xFFE6E6EE;
+        good = dark ? 0xFF7FD8A0 : 0xFF1E7A46;
+        goodSoft = dark ? 0xFF1C3326 : 0xFFE3F5EA;
+        warn = dark ? 0xFFF2C46D : 0xFF8A5A00;
+        warnSoft = dark ? 0xFF3A2F17 : 0xFFFFF3D9;
+        danger = dark ? 0xFFFF8A80 : 0xFFC62828;
+        getWindow().setStatusBarColor(page);
+        getWindow().setNavigationBarColor(page);
+        if (!dark) getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(PAGE);
+        scroll.setBackgroundColor(page);
         scroll.setFitsSystemWindows(true);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * dp);
-        root.setPadding(pad, pad, pad, pad * 2);
+        int pad = px(16);
+        root.setPadding(pad, px(24), pad, px(40));
         scroll.addView(root);
         setContentView(scroll);
         build();
@@ -63,129 +84,194 @@ public class SetupActivity extends Activity {
     }
 
     private void build() {
-        TextView title = label("Skimmer", 28, INK, true);
-        root.addView(title);
-        root.addView(label("Tap close to the letters and flick to space, delete and correct. With every emoji up to Unicode 18.", 15, MUTED, false));
+        header();
 
-        section("Get started");
-        status = label("", 15, INK, false);
-        root.addView(status);
-        Button enable = button("1. Turn on Skimmer");
-        enable.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        root.addView(enable);
-        Button pick = button("2. Switch to Skimmer");
-        pick.setOnClickListener(v -> {
+        // Getting started: hidden steps once they're done.
+        statusCard = card();
+        LinearLayout statusTop = new LinearLayout(this);
+        statusTop.setOrientation(LinearLayout.VERTICAL);
+        statusTop.setPadding(px(16), px(14), px(16), px(14));
+        statusTitle = label("", 16, ink, true);
+        statusText = label("", 14, muted, false);
+        statusTop.addView(statusTitle);
+        statusTop.addView(statusText);
+        statusCard.addView(statusTop);
+        enableRow = actionRow(statusCard, "1", "Turn on Skimmer", "In your phone's keyboard settings",
+            v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+        pickRow = actionRow(statusCard, "2", "Switch to Skimmer", "Choose it as your keyboard", v -> {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.showInputMethodPicker();
         });
-        root.addView(pick);
+        root.addView(statusCard, matchWrap(16));
+
         EditText test = new EditText(this);
-        test.setHint("3. Try it here");
+        test.setHint("Try it here…");
+        test.setHintTextColor(muted);
+        test.setTextColor(ink);
+        test.setTextSize(16);
         test.setMinLines(3);
         test.setGravity(Gravity.TOP);
         test.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        test.setBackground(card());
-        int p = (int) (12 * dp);
-        test.setPadding(p, p, p, p);
-        root.addView(test, matchWrap(8));
+        test.setBackground(rounded(surface, 16, line));
+        test.setPadding(px(16), px(14), px(16), px(14));
+        root.addView(test, matchWrap(12));
 
         section("Gestures");
-        String[] gestures = {
-            "Flick right: space (the highlighted correction is used)",
-            "Flick right twice: full stop. Flick down to change it to , ? ! and more",
-            "Flick right and hold: new line, or send/search",
-            "Flick left: delete a word. Hold to keep deleting",
-            "Flick down / up: next / previous suggestion",
-            "Flick up after a correction: undo it. Again: add the word to your dictionary",
-            "Two fingers up: capital letter. Hold: caps lock",
-            "Two fingers down: hide the keyboard. Two-finger tap: numbers and symbols",
-            "Flick down and hold: hide the space bar. Flick up and hold: bring it back",
-            "Hold an emoji with skin tones to choose one",
-            "Swipe the emoji sideways to change category",
-            "Hold a letter for the number or symbol in its corner (top row: 1–0). Keep holding and slide to pick another",
+        LinearLayout gestures = card();
+        String[][] list = {
+            {"Flick right", "Space, using the highlighted correction"},
+            {"Flick right twice", "Full stop. Flick down to change it to , ? ! and more"},
+            {"Flick right and hold", "New line, or send / search"},
+            {"Flick left", "Delete a word. Hold to keep deleting"},
+            {"Flick down / up", "Next / previous suggestion"},
+            {"Flick up past the first", "Back to the word as typed (far right), and it's added to your dictionary"},
+            {"Two fingers up", "Capital letter. Hold: caps lock"},
+            {"Two fingers down", "Hide the keyboard"},
+            {"Two-finger tap", "Numbers and symbols"},
+            {"Flick down and hold", "Hide the space bar. Flick up and hold to bring it back"},
+            {"Hold a letter", "The number or symbol in its corner (top row: 1–0). Slide to pick another"},
+            {"Hold an emoji", "Choose a skin tone"},
+            {"Swipe the emoji sideways", "Change category"},
         };
-        for (String g : gestures) root.addView(label("•  " + g, 14, INK, false));
+        for (String[] g : list) {
+            LinearLayout row = row(gestures);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.addView(label(g[0], 15, ink, true));
+            row.addView(label(g[1], 14, muted, false));
+        }
+        root.addView(gestures, matchWrap(0));
 
         section("Theme");
+        LinearLayout themeCard = card();
         GridLayout grid = new GridLayout(this);
+        grid.setPadding(px(10), px(10), px(10), px(10));
         grid.setColumnCount(3);
         for (int i = 0; i < Themes.ALL.length; i++) {
             final int idx = i;
             Themes.Theme t = Themes.ALL[i];
+            boolean on = prefs.theme() == i;
             TextView sw = new TextView(this);
-            sw.setText(t.name);
+            sw.setText(on ? "✓ " + t.name : t.name);
             sw.setTextColor(t.letters | 0xFF000000);
             sw.setGravity(Gravity.CENTER);
             sw.setTextSize(13);
+            if (on) sw.setTypeface(Typeface.DEFAULT_BOLD);
             GradientDrawable g = t.background.length > 1
                 ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, t.background)
                 : new GradientDrawable();
             if (t.background.length == 1) g.setColor(t.background[0]);
-            g.setCornerRadius(8 * dp);
-            g.setStroke((int) ((prefs.theme() == i ? 3 : 1) * dp), prefs.theme() == i ? ACCENT : 0xFFBBBBBB);
+            g.setCornerRadius(12 * dp);
+            g.setStroke(px(on ? 3 : 1), on ? accent : line);
             sw.setBackground(g);
             sw.setMaxLines(2);
-            sw.setPadding((int) (8 * dp), 0, (int) (8 * dp), 0);
+            sw.setPadding(px(6), 0, px(6), 0);
             sw.setLineSpacing(0, 0.9f);
             // Aligned as boxes, not by their text, so a two-line name stays in line with its row.
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, GridLayout.FILL), GridLayout.spec(GridLayout.UNDEFINED));
-            lp.width = (int) (100 * dp);
-            lp.height = (int) (46 * dp);
-            lp.setMargins((int) (4 * dp), (int) (4 * dp), (int) (4 * dp), (int) (4 * dp));
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, GridLayout.FILL), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+            lp.width = 0;
+            lp.height = px(56);
+            lp.setMargins(px(4), px(4), px(4), px(4));
             sw.setOnClickListener(v -> {
                 prefs.sp.edit().putString("theme_name", Themes.ALL[idx].name).apply();
                 recreate();
             });
             grid.addView(sw, lp);
         }
-        root.addView(grid);
+        themeCard.addView(grid, matchWrap(0));
+        toggleIn(themeCard, "Rainbow letters", null, "rainbow", prefs.rainbow());
+        toggleIn(themeCard, "Invisible keyboard", "Hide the letters", "invisible", prefs.invisible());
+        root.addView(themeCard, matchWrap(0));
 
         section("Font");
-        fontRow("Sans serif", 0, Fonts.FIRST_SERIF);
-        fontRow("Serif", Fonts.FIRST_SERIF, Fonts.NAMES.length);
+        LinearLayout fontCard = card();
+        fontCard.setPadding(px(10), px(8), px(10), px(10));
+        fontRow(fontCard, "Sans serif", 0, Fonts.FIRST_SERIF);
+        fontRow(fontCard, "Serif", Fonts.FIRST_SERIF, Fonts.NAMES.length);
+        root.addView(fontCard, matchWrap(0));
 
-        section("Keyboard");
-        RadioGroup sizes = new RadioGroup(this);
-        sizes.setOrientation(RadioGroup.HORIZONTAL);
-        for (int i = 0; i < Prefs.SIZE_NAMES.length; i++) {
-            RadioButton rb = new RadioButton(this);
-            rb.setText(Prefs.SIZE_NAMES[i]);
-            rb.setId(1000 + i);
-            sizes.addView(rb);
-        }
-        sizes.check(1000 + prefs.size());
-        sizes.setOnCheckedChangeListener((g, id) -> prefs.sp.edit().putInt("size", id - 1000).apply());
-        root.addView(sizes);
-        slider("Flick length needed", 50, 200, (int) (prefs.swipeFactor() * 100), "%", v -> prefs.sp.edit().putFloat("swipe_factor", v / 100f).apply());
-        slider("Hold time", 100, 600, prefs.holdMs(), " ms", v -> prefs.sp.edit().putInt("hold_ms", v).apply());
-        toggle("Correct words automatically", "autocorrect", prefs.autocorrect());
-        toggle("Keep single letters as typed (G stays G)", "keep_single", prefs.keepSingle());
-        toggle("Capitalise new sentences", "autocap", prefs.autocap());
-        toggle("Number row", "number_row", prefs.numberRow());
-        toggle("Two-finger gestures (shift, hide keyboard, symbols)", "two_finger", prefs.twoFinger());
-        toggle("Flick down and hold hides the space bar", "hold_space", prefs.holdSpace());
-        toggle("Rainbow letters", "rainbow", prefs.rainbow());
-        toggle("Invisible keyboard (hide the letters)", "invisible", prefs.invisible());
-        toggle("Vibrate on keys", "vibrate", prefs.vibrate());
-        toggle("Key sounds", "sound", prefs.sound());
-        toggle("Learn from my typing (words you use most are preferred)", "learn", prefs.learn());
-        Button forget = button("Forget what it learned");
-        forget.setOnClickListener(v -> {
+        section("Size and feel");
+        LinearLayout feel = card();
+        LinearLayout sizeRow = row(feel);
+        sizeRow.setOrientation(LinearLayout.VERTICAL);
+        sizeRow.addView(label("Keyboard size", 15, ink, false));
+        sizeRow.addView(segmented(Prefs.SIZE_NAMES, prefs.size(), i -> prefs.sp.edit().putInt("size", i).apply()), matchWrap(8));
+        slider(feel, "Flick length needed", 50, 200, (int) (prefs.swipeFactor() * 100), "%", v -> prefs.sp.edit().putFloat("swipe_factor", v / 100f).apply());
+        slider(feel, "Hold time", 100, 600, prefs.holdMs(), " ms", v -> prefs.sp.edit().putInt("hold_ms", v).apply());
+        toggleIn(feel, "Vibrate on keys", null, "vibrate", prefs.vibrate());
+        toggleIn(feel, "Key sounds", null, "sound", prefs.sound());
+        root.addView(feel, matchWrap(0));
+
+        section("Typing");
+        LinearLayout typing = card();
+        toggleIn(typing, "Correct words automatically", null, "autocorrect", prefs.autocorrect());
+        toggleIn(typing, "Keep single letters as typed", "G stays G", "keep_single", prefs.keepSingle());
+        toggleIn(typing, "Capitalise new sentences", null, "autocap", prefs.autocap());
+        toggleIn(typing, "Number row", null, "number_row", prefs.numberRow());
+        toggleIn(typing, "Two-finger gestures", "Shift, hide keyboard, symbols", "two_finger", prefs.twoFinger());
+        toggleIn(typing, "Flick down and hold hides the space bar", null, "hold_space", prefs.holdSpace());
+        root.addView(typing, matchWrap(0));
+
+        section("Learning");
+        LinearLayout learning = card();
+        toggleIn(learning, "Learn from my typing", "Words you use most, and corrections you undo", "learn", prefs.learn());
+        LinearLayout forgetRow = row(learning);
+        TextView forget = label("Forget what it learned", 15, danger, true);
+        forgetRow.addView(forget);
+        forgetRow.setOnClickListener(v -> {
             prefs.sp.edit().remove("tap_offsets").putString("learned", "").apply();
             android.widget.Toast.makeText(this, "Learned words forgotten", android.widget.Toast.LENGTH_SHORT).show();
         });
-        root.addView(forget);
+        root.addView(learning, matchWrap(0));
 
         section("Your dictionary");
+        LinearLayout dictCard = card();
         dictList = new LinearLayout(this);
         dictList.setOrientation(LinearLayout.VERTICAL);
-        root.addView(dictList);
+        dictCard.addView(dictList);
+        root.addView(dictCard, matchWrap(0));
 
         section("About");
-        root.addView(label("Emoji: the full Unicode 18.0 list (1,923 emoji). Your phone's own emoji are used where it has them; "
-            + "newer ones show with Twemoji pictures (CC-BY 4.0, Twitter/X and contributors).", 13, MUTED, false));
-        root.addView(label("English dictionary: 82,765 words and 242,342 word pairs (SymSpell frequency lists, MIT).", 13, MUTED, false));
-        root.addView(label("Fonts: Inter, Nunito, Work Sans, Literata, EB Garamond and Fraunces (SIL Open Font License).", 13, MUTED, false));
+        LinearLayout about = card();
+        about.setPadding(px(16), px(12), px(16), px(12));
+        about.addView(label("Emoji: the full Unicode 18.0 list (1,923 emoji). Your phone's own emoji are used where it has them; "
+            + "newer ones show with Twemoji pictures (CC-BY 4.0, Twitter/X and contributors).", 13, muted, false));
+        about.addView(label("English dictionary: 82,765 words and 242,342 word pairs (SymSpell frequency lists, MIT).", 13, muted, false));
+        about.addView(label("Fonts: Inter, Nunito, Work Sans, Literata, EB Garamond and Fraunces (SIL Open Font License).", 13, muted, false));
+        root.addView(about, matchWrap(0));
+    }
+
+    private void header() {
+        LinearLayout h = new LinearLayout(this);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = new TextView(this);
+        icon.setText("→");
+        icon.setTextSize(22);
+        icon.setTypeface(Typeface.DEFAULT_BOLD);
+        icon.setTextColor(0xFF4DB6AC);
+        icon.setGravity(Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(0xFF222222);
+        icon.setBackground(bg);
+        h.addView(icon, new LinearLayout.LayoutParams(px(48), px(48)));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(px(14), 0, 0, 0);
+        TextView title = label("Skimmer", 26, ink, true);
+        title.setPadding(0, 0, 0, 0);
+        names.addView(title);
+        String version = "";
+        try {
+            version = "Version " + getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {}
+        TextView v = label(version, 13, muted, false);
+        v.setPadding(0, 0, 0, 0);
+        names.addView(v);
+        h.addView(names);
+        root.addView(h);
+        TextView tag = label("Tap close to the letters and flick to space, delete and correct. With every emoji up to Unicode 18.", 15, muted, false);
+        tag.setPadding(0, px(12), 0, 0);
+        root.addView(tag);
     }
 
     private void refreshDictionary() {
@@ -193,24 +279,24 @@ public class SetupActivity extends Activity {
         dictList.removeAllViews();
         final Set<String> words = prefs.userWords();
         if (words.isEmpty()) {
-            dictList.addView(label("Flick up twice after a word to add it.", 14, MUTED, false));
+            LinearLayout r = row(dictList);
+            r.addView(label("No words yet. Flick up round to the word as typed (far right) to add it.", 14, muted, false));
             return;
         }
-        for (final String w : new ArrayList<>(words)) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView t = label(w, 15, INK, false);
-            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            Button rm = new Button(this);
-            rm.setText("Remove");
+        ArrayList<String> sorted = new ArrayList<>(words);
+        Collections.sort(sorted);
+        for (final String w : sorted) {
+            LinearLayout r = row(dictList);
+            r.addView(label(w, 15, ink, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            TextView rm = label("Remove", 14, danger, true);
+            rm.setPadding(px(12), px(6), 0, px(6));
             rm.setOnClickListener(v -> {
                 Set<String> s = prefs.userWords();
                 s.remove(w);
                 prefs.setUserWords(s);
                 refreshDictionary();
             });
-            row.addView(rm);
-            dictList.addView(row);
+            r.addView(rm);
         }
     }
 
@@ -224,50 +310,149 @@ public class SetupActivity extends Activity {
         }
         String current = Settings.Secure.getString(getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
         boolean selected = current != null && current.startsWith(getPackageName());
-        status.setText(selected ? "✅ Skimmer is on and selected."
-            : enabled ? "Step 1 done. Now switch to it (step 2)." : "Turn the keyboard on in your phone's settings (step 1).");
+        statusTitle.setText(selected ? "✓  Skimmer is ready" : enabled ? "Almost there" : "Get started");
+        statusText.setText(selected ? "It's on and selected. Try it below."
+            : enabled ? "Skimmer is on. Now switch to it." : "Two quick steps to start typing with Skimmer.");
+        statusTitle.setTextColor(selected ? good : enabled ? warn : ink);
+        statusCard.setBackground(rounded(selected ? goodSoft : enabled ? warnSoft : surface, 16, selected || enabled ? 0 : line));
+        enableRow.setVisibility(enabled ? View.GONE : View.VISIBLE);
+        pickRow.setVisibility(selected ? View.GONE : View.VISIBLE);
     }
 
     // Small builders.
 
     private interface IntSink { void set(int v); }
 
+    private int px(float d) {
+        return (int) (d * dp);
+    }
+
+    private GradientDrawable rounded(int fill, float radiusDp, int stroke) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(radiusDp * dp);
+        if (stroke != 0) g.setStroke(px(1), stroke);
+        return g;
+    }
+
+    /** A white rounded group of rows. */
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(rounded(surface, 16, line));
+        c.setClipToOutline(true);
+        return c;
+    }
+
+    /** A row in a card, with a line above it unless it's the first. */
+    private LinearLayout row(LinearLayout parent) {
+        if (parent.getChildCount() > 0) parent.addView(divider());
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(px(16), px(12), px(16), px(12));
+        r.setMinimumHeight(px(52));
+        parent.addView(r, matchWrap(0));
+        return r;
+    }
+
+    private View divider() {
+        View d = new View(this);
+        d.setBackgroundColor(line);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(1)));
+        lp.leftMargin = px(16);
+        d.setLayoutParams(lp);
+        return d;
+    }
+
+    /** A numbered step: tap it to do it. */
+    private View actionRow(LinearLayout parent, String n, String title, String sub, View.OnClickListener click) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        View d = divider();
+        wrap.addView(d);
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(px(16), px(12), px(16), px(12));
+        TextView num = label(n, 14, Color.WHITE, true);
+        num.setGravity(Gravity.CENTER);
+        num.setPadding(0, 0, 0, 0);
+        GradientDrawable o = new GradientDrawable();
+        o.setShape(GradientDrawable.OVAL);
+        o.setColor(accent);
+        num.setBackground(o);
+        r.addView(num, new LinearLayout.LayoutParams(px(28), px(28)));
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setPadding(px(14), 0, px(8), 0);
+        text.addView(label(title, 15, ink, true));
+        text.addView(label(sub, 13, muted, false));
+        r.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        r.addView(label("›", 22, muted, false));
+        r.setOnClickListener(click);
+        wrap.addView(r);
+        parent.addView(wrap, matchWrap(0));
+        return wrap;
+    }
+
     /** Tiles for fonts from..to-1, each name shown in its own font. */
-    private void fontRow(String title, int from, int to) {
-        root.addView(label(title, 13, MUTED, false));
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(4);
-        for (int i = from; i < to; i++) {
+    private void fontRow(LinearLayout parent, String title, int from, int to) {
+        TextView t0 = label(title, 13, muted, false);
+        t0.setPadding(px(6), px(6), 0, px(2));
+        parent.addView(t0);
+        // A plain row of four equal cells, so a short row's tiles are as wide as a full one's.
+        LinearLayout grid = new LinearLayout(this);
+        for (int i = from; i < from + 4; i++) {
             final int idx = i;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(46), 1);
+            lp.setMargins(px(4), px(4), px(4), px(4));
+            if (i >= to) {
+                grid.addView(new View(this), lp);
+                continue;
+            }
+            boolean on = prefs.font() == i;
             TextView t = new TextView(this);
             t.setText(Fonts.NAMES[i]);
             t.setTypeface(Fonts.get(this, i, false));
-            t.setTextColor(INK);
+            t.setTextColor(on ? accent : ink);
             t.setGravity(Gravity.CENTER);
             t.setTextSize(14);
             t.setMaxLines(1);
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(0xFFFFFFFF);
-            g.setCornerRadius(8 * dp);
-            g.setStroke((int) ((prefs.font() == i ? 3 : 1) * dp), prefs.font() == i ? ACCENT : 0xFFBBBBBB);
-            t.setBackground(g);
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
-            lp.width = 0;
-            lp.height = (int) (46 * dp);
-            lp.setMargins((int) (4 * dp), (int) (4 * dp), (int) (4 * dp), (int) (4 * dp));
+            t.setBackground(rounded(on ? accentSoft : surface, 12, on ? accent : line));
             t.setOnClickListener(v -> {
                 prefs.sp.edit().putInt("font", idx).apply();
                 recreate();
             });
             grid.addView(t, lp);
         }
-        // Empty cells keep a short row's tiles the same width as a full one.
-        for (int i = to - from; i < 4; i++) {
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
-            lp.width = 0;
-            grid.addView(new android.view.View(this), lp);
+        parent.addView(grid, matchWrap(0));
+    }
+
+    /** Buttons side by side, one chosen. */
+    private LinearLayout segmented(String[] names, int chosen, IntSink sink) {
+        LinearLayout seg = new LinearLayout(this);
+        seg.setBackground(rounded(page, 12, 0));
+        seg.setPadding(px(3), px(3), px(3), px(3));
+        final TextView[] items = new TextView[names.length];
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            TextView t = label(names[i], 14, ink, false);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, px(8), 0, px(8));
+            t.setOnClickListener(v -> {
+                for (int j = 0; j < items.length; j++) styleSegment(items[j], j == idx);
+                sink.set(idx);
+            });
+            items[i] = t;
+            styleSegment(t, i == chosen);
+            seg.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         }
-        root.addView(grid, matchWrap(0));
+        return seg;
+    }
+
+    private void styleSegment(TextView t, boolean on) {
+        t.setBackground(on ? rounded(surface, 10, line) : null);
+        t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        t.setTextColor(on ? accent : muted);
     }
 
     private TextView label(String s, int sp, int color, boolean bold) {
@@ -275,66 +460,60 @@ public class SetupActivity extends Activity {
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, (int) (3 * dp), 0, (int) (3 * dp));
+        if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setPadding(0, px(2), 0, px(2));
         return t;
     }
 
     private void section(String s) {
-        TextView t = label(s, 18, INK, true);
-        t.setPadding(0, (int) (22 * dp), 0, (int) (6 * dp));
+        TextView t = label(s.toUpperCase(), 12, muted, true);
+        t.setLetterSpacing(0.08f);
+        t.setPadding(px(8), px(28), 0, px(8));
         root.addView(t);
-    }
-
-    private Button button(String s) {
-        Button b = new Button(this);
-        b.setText(s);
-        b.setAllCaps(false);
-        b.setTextColor(Color.WHITE);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(INK);
-        g.setCornerRadius(12 * dp);
-        b.setBackground(g);
-        LinearLayout.LayoutParams lp = matchWrap(8);
-        b.setLayoutParams(lp);
-        return b;
-    }
-
-    private GradientDrawable card() {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.WHITE);
-        g.setCornerRadius(12 * dp);
-        g.setStroke((int) dp, 0xFFDCDCDC);
-        return g;
     }
 
     private LinearLayout.LayoutParams matchWrap(int topDp) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = (int) (topDp * dp);
+        lp.topMargin = px(topDp);
         return lp;
     }
 
-    private void toggle(String text, final String key, boolean value) {
-        Switch s = new Switch(this);
-        s.setText(text);
-        s.setTextSize(15);
-        s.setTextColor(INK);
+    private void toggleIn(LinearLayout parent, String text, String sub, final String key, boolean value) {
+        LinearLayout r = row(parent);
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(label(text, 15, ink, false));
+        if (sub != null) words.addView(label(sub, 13, muted, false));
+        r.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        final Switch s = new Switch(this);
         s.setChecked(value);
-        s.setPadding(0, (int) (6 * dp), 0, (int) (6 * dp));
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        s.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFFF4F4F6}));
+        s.setTrackTintList(new ColorStateList(states, new int[]{accent, muted}));
         s.setOnCheckedChangeListener((CompoundButton b, boolean on) -> prefs.sp.edit().putBoolean(key, on).apply());
-        root.addView(s);
+        r.addView(s);
+        r.setOnClickListener(v -> s.toggle());
     }
 
-    private void slider(String text, final int min, int max, int value, final String unit, final IntSink sink) {
-        final TextView t = label(text + ": " + value + unit, 15, INK, false);
-        root.addView(t);
+    private void slider(LinearLayout parent, String text, final int min, int max, int value, final String unit, final IntSink sink) {
+        LinearLayout r = row(parent);
+        r.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout top = new LinearLayout(this);
+        top.addView(label(text, 15, ink, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        final TextView val = label(value + unit, 15, accent, true);
+        top.addView(val);
+        r.addView(top, matchWrap(0));
         SeekBar bar = new SeekBar(this);
         bar.setMax(max - min);
         bar.setProgress(value - min);
+        bar.setProgressTintList(ColorStateList.valueOf(accent));
+        bar.setThumbTintList(ColorStateList.valueOf(accent));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(line));
+        bar.setPadding(px(4), px(8), px(4), px(4));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean user) {
-                t.setText(text + ": " + (p + min) + unit);
+                val.setText((p + min) + unit);
                 if (user) sink.set(p + min);
             }
 
@@ -344,6 +523,6 @@ public class SetupActivity extends Activity {
             @Override
             public void onStopTrackingTouch(SeekBar s) {}
         });
-        root.addView(bar);
+        r.addView(bar, matchWrap(0));
     }
 }
