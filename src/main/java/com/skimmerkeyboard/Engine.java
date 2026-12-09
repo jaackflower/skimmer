@@ -289,6 +289,16 @@ final class Engine {
         return count;
     }
 
+    /** Takes back one use of a word (it was a correction the person then changed). */
+    synchronized void unlearn(String word) {
+        String k = word.toLowerCase();
+        Integer n = used.get(k);
+        if (n == null) return;
+        if (n <= 1) used.remove(k);
+        else used.put(k, n - 1);
+        applyLearned(k, n - 1);
+    }
+
     private void applyLearned(String k, int count) {
         Integer i = byDisplay.get(k);
         if (i == null) return;

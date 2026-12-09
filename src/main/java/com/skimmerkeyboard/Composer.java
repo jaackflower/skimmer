@@ -95,7 +95,12 @@ final class Composer {
             || var == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD || var == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD);
         boolean address = var == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || var == InputType.TYPE_TEXT_VARIATION_URI
             || var == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
-        boolean noSuggest = (inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
+        // Chat apps (Instagram DMs) often ask for no suggestions on their message box; like other keyboards, still
+        // correct where it is clearly prose, and keep the request for things like usernames and codes.
+        boolean prose = var == InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE || var == InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE
+            || (inputType & (InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)) != 0;
+        boolean noSuggest = (inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0 && !prose;
         direct = password || cls != InputType.TYPE_CLASS_TEXT;
         suggestions = !direct;
         autocorrect = p.autocorrect() && !address && !noSuggest;
@@ -493,45 +498,23 @@ final class Composer {
     }
 
     /**
-     * Flick up: previous suggestion; after a corrected word, undo the correction; once more, add or remove the
-     * word in the personal dictionary.
+     * Flick up: the suggestion to the left. Going round past the first one to the far right (the word as typed) adds
+     * that word to the personal dictionary.
      */
     String flickUp() {
-        if (taps.isEmpty() && punctIndex < 0 && lastOptions != null) {
-            String current = lastOptions.get(lastIndex);
-            if (!current.equals(lastRaw)) {
-                int ri = lastOptions.indexOf(lastRaw);
-                if (ri < 0) {
-                    lastOptions.add(lastRaw);
-                    ri = lastOptions.size() - 1;
-                }
-                replaceCommitted(ri);
-                learnWord(lastRaw, true);
-                // The correction was wrong, so its taps teach nothing.
-                pendingWord = null;
-                return "Correction undone";
-            }
-            String key = lastRaw.toLowerCase();
-            if (userWords.contains(key)) {
-                userWords.remove(key);
-                engine.removeUserWord(lastRaw);
-                host.userWordsChanged(userWords);
-                return "Removed “" + lastRaw + "” from your dictionary";
-            } else if (!engine.contains(lastRaw)) {
-                userWords.add(key);
-                engine.addUserWord(lastRaw);
-                host.userWordsChanged(userWords);
-                return "Added “" + lastRaw + "” to your dictionary";
-            }
-            return "“" + lastRaw + "” is already in the dictionary";
-        }
         return cycle(-1);
     }
 
     private String cycle(int step) {
         if (!taps.isEmpty()) {
-            int n = Math.max(1, options().size());
+            List<String> opts = options();
+            int n = Math.max(1, opts.size());
+            boolean wrapped = step < 0 && selected == 0;
             selected = ((selected + step) % n + n) % n;
+            if (wrapped && selected < opts.size()) {
+                String added = addToDictionary(opts.get(selected));
+                if (added != null) return added;
+            }
             return step > 0 ? "Next suggestion" : "Previous suggestion";
         }
         InputConnection ic = ic();
@@ -554,23 +537,47 @@ final class Composer {
         }
         if (lastOptions != null && !lastOptions.isEmpty()) {
             int n = lastOptions.size();
-            replaceCommitted(((lastIndex + step) % n + n) % n);
+            boolean wrapped = step < 0 && lastIndex == 0;
+            if (!replaceCommitted(((lastIndex + step) % n + n) % n)) return "";
+            if (wrapped) {
+                String added = addToDictionary(lastOptions.get(lastIndex));
+                if (added != null) return added;
+            }
             return step > 0 ? "Next suggestion" : "Previous suggestion";
         }
         return "";
     }
 
-    private void replaceCommitted(int idx) {
+    /** Adds a word that isn't known yet to the personal dictionary; null when there was nothing to add. */
+    private String addToDictionary(String word) {
+        String key = word.toLowerCase();
+        if (!engine.ready || !key.matches("[a-z]+") || engine.contains(key) || userWords.contains(key)) return null;
+        userWords.add(key);
+        engine.addUserWord(word);
+        host.userWordsChanged(userWords);
+        return "Added “" + word + "” to your dictionary";
+    }
+
+    private boolean replaceCommitted(int idx) {
         InputConnection ic = ic();
-        if (ic == null || lastCommitted == null) return;
+        if (ic == null || lastCommitted == null) return false;
         if (!textBefore(lastCommitted.length()).equals(lastCommitted)) {
             forgetCycles();
-            return;
+            return false;
         }
         String trailing = lastCommitted.endsWith(" ") ? " " : "";
-        String text = lastOptions.get(idx) + trailing;
-        // Another suggestion picked for the last word: that's the one its taps were aiming for.
-        if (pendingWord != null) pendingWord = lastOptions.get(idx);
+        String old = lastOptions.get(lastIndex);
+        String chosen = lastOptions.get(idx);
+        String text = chosen + trailing;
+        // The word that was there wasn't wanted: take back its use and count the new one instead, so a correction
+        // that keeps being undone stops winning over the word as typed.
+        if (engine.ready && host.learning() && !old.equals(chosen)) {
+            engine.unlearn(old);
+            learnWord(chosen, chosen.equalsIgnoreCase(lastRaw));
+        }
+        // Another suggestion picked for the last word: that's the one its taps were aiming for; when it's the word as
+        // typed, the correction was wrong and its taps teach nothing.
+        if (pendingWord != null) pendingWord = chosen.equalsIgnoreCase(lastRaw) && !old.equalsIgnoreCase(lastRaw) ? null : chosen;
         ic.beginBatchEdit();
         deleteBefore(ic, lastCommitted.length());
         commit(ic, text);
@@ -581,6 +588,7 @@ final class Composer {
             current.text = text;
             current.index = idx;
         }
+        return true;
     }
 
     void pick(int idx) {
